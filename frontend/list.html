@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>舆情列表 - 舆情管理系统 v2</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; background: #0a0e17; color: #e7e9ea; min-height: 100vh; }
+    .nav { background: #1a2332; border-bottom: 1px solid #2f3d52; padding: 0 40px; display: flex; align-items: center; height: 60px; gap: 8px; }
+    .nav-brand { font-size: 20px; font-weight: 700; color: #38bdf8; margin-right: 40px; }
+    .nav a { color: #8899a6; text-decoration: none; padding: 0 16px; height: 60px; line-height: 60px; font-size: 15px; transition: color 0.2s; }
+    .nav a:hover, .nav a.active { color: #fff; border-bottom: 2px solid #38bdf8; }
+    .page { padding: 24px 40px; }
+    .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .page-header h1 { font-size: 22px; color: #fff; }
+    .filters { background: #1a2332; border: 1px solid #2f3d52; border-radius: 10px; padding: 16px 20px; display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 20px; }
+    .filters input, .filters select { background: #151d2b; color: #e7e9ea; border: 1px solid #2f3d52; border-radius: 6px; padding: 8px 12px; font-size: 13px; outline: none; }
+    .filters input:focus, .filters select:focus { border-color: #38bdf8; }
+    .filters input[type="text"] { width: 200px; }
+    .btn { background: #38bdf8; color: #0a0e17; border: none; border-radius: 6px; padding: 8px 16px; font-size: 13px; cursor: pointer; font-weight: 600; }
+    .btn:hover { opacity: 0.85; }
+    .btn-outline { background: transparent; color: #38bdf8; border: 1px solid #38bdf8; }
+    .list { display: flex; flex-direction: column; gap: 10px; }
+    .item { background: #1a2332; border: 1px solid #2f3d52; border-radius: 10px; padding: 16px 20px; cursor: pointer; transition: all 0.2s; }
+    .item:hover { border-color: #38bdf8; transform: translateX(2px); }
+    .item-title { color: #fff; font-size: 15px; margin-bottom: 8px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .item-content { color: #8899a6; font-size: 13px; margin-bottom: 10px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .item-meta { display: flex; gap: 16px; font-size: 12px; color: #4a5568; flex-wrap: wrap; }
+    .item-meta span { display: flex; align-items: center; gap: 4px; }
+    .sentiment-badge { padding: 2px 10px; border-radius: 4px; font-size: 11px; }
+    .sentiment-positive { background: #16653420; color: #4ade80; }
+    .sentiment-neutral { background: #92400e20; color: #fbbf24; }
+    .sentiment-negative { background: #991b1b20; color: #f87171; }
+    .pagination { display: flex; justify-content: center; gap: 8px; margin-top: 24px; }
+    .pagination button { background: #1a2332; color: #8899a6; border: 1px solid #2f3d52; border-radius: 6px; padding: 6px 14px; cursor: pointer; font-size: 13px; }
+    .pagination button:hover { border-color: #38bdf8; color: #38bdf8; }
+    .pagination button.active { background: #38bdf8; color: #0a0e17; border-color: #38bdf8; }
+    .pagination button:disabled { opacity: 0.4; cursor: not-allowed; }
+    .total-hint { color: #4a5568; font-size: 13px; margin-bottom: 12px; }
+    .loading { text-align: center; padding: 60px; color: #4a5568; }
+  </style>
+</head>
+<body>
+  <nav class="nav">
+    <span class="nav-brand">🛡️ 舆情系统 v2</span>
+    <a href="index.html">首页</a>
+    <a href="dashboard.html">监测大屏</a>
+    <a href="list.html" class="active">舆情列表</a>
+    <a href="stats.html">统计报表</a>
+    <a href="alerts.html">预警配置</a>
+  </nav>
+  <div class="page">
+    <div class="page-header">
+      <h1>📋 舆情列表</h1>
+    </div>
+    <div class="filters">
+      <input type="text" id="kw-input" placeholder="🔍 搜索关键词...">
+      <select id="sentiment-select">
+        <option value="">全部情感</option>
+        <option value="positive">正面</option>
+        <option value="neutral">中性</option>
+        <option value="negative">负面</option>
+      </select>
+      <select id="source-select">
+        <option value="">全部来源</option>
+        <option>微博</option><option>微信</option><option>抖音</option>
+        <option>小红书</option><option>知乎</option><option>B站</option>
+      </select>
+      <button class="btn" onclick="search(1)">搜索</button>
+      <button class="btn btn-outline" onclick="reset()">重置</button>
+    </div>
+    <div class="total-hint" id="total-hint"></div>
+    <div class="list" id="list"></div>
+    <div class="pagination" id="pagination"></div>
+  </div>
+
+<script>
+const API = '/api/yuqing/list';
+let currentPage = 1;
+let total = 0;
+
+const params = new URLSearchParams(location.search);
+const initKw = params.get('kw') || '';
+
+if (initKw) {
+  document.getElementById('kw-input').value = initKw;
+}
+
+function getFilters() {
+  return {
+    keyword: document.getElementById('kw-input').value.trim(),
+    sentiment: document.getElementById('sentiment-select').value,
+    sources: document.getElementById('source-select').value,
+  };
+}
+
+async function search(page = 1) {
+  currentPage = page;
+  const f = getFilters();
+  const listEl = document.getElementById('list');
+  listEl.innerHTML = '<div class="loading">加载中...</div>';
+  
+  const qs = new URLSearchParams({ page, page_size: 20 });
+  if (f.keyword) qs.set('keyword', f.keyword);
+  if (f.sentiment) qs.set('sentiment', f.sentiment);
+  if (f.sources) qs.set('sources', f.sources);
+
+  try {
+    const resp = await fetch(`${API}?${qs}`);
+    const json = await resp.json();
+    total = json.data?.total || 0;
+    const items = json.data?.list || [];
+    
+    document.getElementById('total-hint').textContent = `共 ${total.toLocaleString()} 条结果`;
+    
+    if (items.length === 0) {
+      listEl.innerHTML = '<div class="loading">暂无数据</div>';
+      return;
+    }
+
+    listEl.innerHTML = items.map(item => `
+      <div class="item" onclick="location.href='detail.html?id=${item.id}'">
+        <div class="item-title">${item.title}</div>
+        <div class="item-content">${item.content}</div>
+        <div class="item-meta">
+          <span>📍 ${item.source}</span>
+          <span>👤 ${item.author}</span>
+          <span>🕐 ${new Date(item.publish_time).toLocaleString('zh-CN')}</span>
+          <span>🔥 ${item.heat.toLocaleString()}</span>
+          <span>💬 ${item.comments}</span>
+          <span class="sentiment-badge sentiment-${item.sentiment}">${item.sentiment === 'positive' ? '正面' : item.sentiment === 'negative' ? '负面' : '中性'}</span>
+          ${(item.keywords || []).slice(0,2).map(k => `<span style="background:#38bdf820;color:#38bdf8;padding:1px 6px;border-radius:4px;">${k}</span>`).join('')}
+        </div>
+      </div>`).join('');
+
+    renderPagination();
+  } catch(e) {
+    listEl.innerHTML = '<div class="loading">加载失败: ' + e.message + '</div>';
+  }
+}
+
+function renderPagination() {
+  const totalPages = Math.ceil(total / 20);
+  const pEl = document.getElementById('pagination');
+  if (totalPages <= 1) { pEl.innerHTML = ''; return; }
+  
+  let html = `<button ${currentPage <= 1 ? 'disabled' : ''} onclick="search(${currentPage-1})">上一页</button>`;
+  for (let i = Math.max(1, currentPage-2); i <= Math.min(totalPages, currentPage+2); i++) {
+    html += `<button class="${i===currentPage?'active':''}" onclick="search(${i})">${i}</button>`;
+  }
+  html += `<button ${currentPage >= totalPages ? 'disabled' : ''} onclick="search(${currentPage+1})">下一页</button>`;
+  pEl.innerHTML = html;
+}
+
+function reset() {
+  document.getElementById('kw-input').value = '';
+  document.getElementById('sentiment-select').value = '';
+  document.getElementById('source-select').value = '';
+  search(1);
+}
+
+search(1);
+</script>
+</body>
+</html>

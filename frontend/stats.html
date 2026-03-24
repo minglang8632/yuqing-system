@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>统计报表 - 舆情管理系统 v2</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; background: #0a0e17; color: #e7e9ea; min-height: 100vh; }
+    .nav { background: #1a2332; border-bottom: 1px solid #2f3d52; padding: 0 40px; display: flex; align-items: center; height: 60px; gap: 8px; }
+    .nav-brand { font-size: 20px; font-weight: 700; color: #38bdf8; margin-right: 40px; }
+    .nav a { color: #8899a6; text-decoration: none; padding: 0 16px; height: 60px; line-height: 60px; font-size: 15px; }
+    .nav a:hover, .nav a.active { color: #fff; border-bottom: 2px solid #38bdf8; }
+    .page { padding: 24px 40px; }
+    .page h1 { font-size: 22px; color: #fff; margin-bottom: 20px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
+    .stat-card { background: #1a2332; border: 1px solid #2f3d52; border-radius: 12px; padding: 20px; text-align: center; }
+    .stat-card .v { font-size: 28px; font-weight: 700; margin-bottom: 4px; }
+    .stat-card .l { font-size: 12px; color: #8899a6; }
+    .c-positive { color: #4ade80; }
+    .c-neutral { color: #fbbf24; }
+    .c-negative { color: #f87171; }
+    .layout-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .card { background: #1a2332; border: 1px solid #2f3d52; border-radius: 12px; padding: 20px; }
+    .card-title { color: #8899a6; font-size: 13px; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid #2f3d52; text-transform: uppercase; letter-spacing: 1px; }
+    .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .bar-label { width: 80px; font-size: 13px; color: #8899a6; }
+    .bar-track { flex: 1; height: 20px; background: #2f3d52; border-radius: 4px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 4px; transition: width 0.5s; }
+    .bar-value { width: 50px; font-size: 13px; color: #38bdf8; font-weight: 600; text-align: right; }
+    .table { width: 100%; border-collapse: collapse; }
+    .table th { color: #8899a6; font-size: 11px; text-align: left; padding: 8px 12px; border-bottom: 1px solid #2f3d52; }
+    .table td { padding: 10px 12px; border-bottom: 1px solid #1e2a3a; font-size: 13px; }
+    .table tr:hover td { background: #151d2b; }
+    .table .num { color: #38bdf8; font-weight: 600; }
+    .trend-chart { display: flex; align-items: flex-end; gap: 8px; height: 160px; padding-bottom: 4px; }
+    .trend-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; }
+    .trend-bar { width: 100%; border-radius: 4px 4px 0 0; min-height: 4px; }
+    .trend-lbl { font-size: 10px; color: #4a5568; margin-top: 4px; }
+    .loading { text-align: center; padding: 60px; color: #4a5568; }
+  </style>
+</head>
+<body>
+  <nav class="nav">
+    <span class="nav-brand">🛡️ 舆情系统 v2</span>
+    <a href="index.html">首页</a>
+    <a href="dashboard.html">监测大屏</a>
+    <a href="list.html">舆情列表</a>
+    <a href="stats.html" class="active">统计报表</a>
+    <a href="alerts.html">预警配置</a>
+  </nav>
+  <div class="page">
+    <h1>📊 数据统计报表</h1>
+    <div class="grid-4">
+      <div class="stat-card"><div class="v c-positive" id="s-total">--</div><div class="l">总舆情数</div></div>
+      <div class="stat-card"><div class="v c-positive" id="s-pos">--</div><div class="l">正面舆情</div></div>
+      <div class="stat-card"><div class="v c-neutral" id="s-neu">--</div><div class="l">中性舆情</div></div>
+      <div class="stat-card"><div class="v c-negative" id="s-neg">--</div><div class="l">负面舆情</div></div>
+    </div>
+    <div class="layout-2">
+      <div class="card">
+        <div class="card-title">📈 每日舆情趋势</div>
+        <div class="trend-chart" id="trend-chart"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">🔑 热词排行</div>
+        <div id="kw-bars"></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px;">
+      <div class="card-title">📋 每日明细</div>
+      <table class="table">
+        <thead><tr><th>日期</th><th>总量</th><th>正面</th><th>负面</th><th>正面占比</th></tr></thead>
+        <tbody id="daily-table"></tbody>
+      </table>
+    </div>
+  </div>
+
+<script>
+async function loadStats() {
+  try {
+    const resp = await fetch('/api/stats/report');
+    const json = await resp.json();
+    const d = json.data;
+    const sum = d.summary;
+
+    document.getElementById('s-total').textContent = (sum.total || 0).toLocaleString();
+    document.getElementById('s-pos').textContent = (sum.positive || 0).toLocaleString();
+    document.getElementById('s-neu').textContent = (sum.neutral || 0).toLocaleString();
+    document.getElementById('s-neg').textContent = (sum.negative || 0).toLocaleString();
+
+    // Trend chart
+    const trend = d.daily_trend || [];
+    const maxTotal = Math.max(...trend.map(t => t.total), 1);
+    const chartEl = document.getElementById('trend-chart');
+    chartEl.innerHTML = trend.map(t => {
+      const posH = (t.positive / maxTotal * 100).toFixed(1);
+      const negH = (t.negative / maxTotal * 100).toFixed(1);
+      return `<div class="trend-col">
+        <div style="display:flex;align-items:flex-end;gap:2px;flex:1;">
+          <div class="trend-bar" style="background:#4ade8040;height:${posH}%;"></div>
+          <div class="trend-bar" style="background:#f8717140;height:${negH}%;"></div>
+        </div>
+        <div class="trend-lbl">${t.date}</div>
+      </div>`;
+    }).join('');
+
+    // Keyword bars
+    const kwEl = document.getElementById('kw-bars');
+    const kws = d.top_keywords || [];
+    const maxKw = Math.max(...kws.map(k => k.count), 1);
+    kwEl.innerHTML = kws.map(k => {
+      const pct = (k.count / maxKw * 100).toFixed(1);
+      return `<div class="bar-row">
+        <span class="bar-label">${k.word}</span>
+        <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:linear-gradient(90deg,#1e3a5f,#38bdf8);"></div></div>
+        <span class="bar-value">${k.count}</span>
+      </div>`;
+    }).join('');
+
+    // Daily table
+    const tableEl = document.getElementById('daily-table');
+    tableEl.innerHTML = trend.map(t => {
+      const ratio = t.total > 0 ? ((t.positive / t.total) * 100).toFixed(1) + '%' : '-';
+      return `<tr>
+        <td>${t.date}</td>
+        <td class="num">${t.total}</td>
+        <td style="color:#4ade80;">${t.positive}</td>
+        <td style="color:#f87171;">${t.negative}</td>
+        <td>${ratio}</td>
+      </tr>`;
+    }).join('');
+  } catch(e) {
+    document.querySelector('.page').innerHTML = '<div class="loading">加载失败: ' + e.message + '</div>';
+  }
+}
+
+loadStats();
+</script>
+</body>
+</html>
