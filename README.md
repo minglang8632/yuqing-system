@@ -37,15 +37,25 @@ yuqing-system-v2/
 
 ## 切换真实API
 
-编辑 `backend/config.py`，修改 `provider`:
+编辑 `backend/config.py`，修改 `CURRENT_CONFIG`:
 
 ```python
 CURRENT_CONFIG = APIConfig(
-    provider="xinbang",  # mock | xinbang | qimai | chanmama
+    provider="tikhub",  # mock | tikhub | xinbang | qimai | chanmama
     api_key="your_key",
-    api_secret="your_secret",
-    base_url="https://api.xinbang.com",
+    api_secret="",  # tikhub 只填 api_key
 )
 ```
 
-然后在 `services/` 下实现对应的 `XinbangClient` 类，遵循 `MockYuqingClient` 的接口即可。
+### TikHub（推荐）
+
+支持**抖音**热榜和推荐流（关键词搜索）。微博/小红书/微信公众号需充值后使用。
+
+1. 注册获取 API Key: https://api.tikhub.io
+2. 当前账号有约 0.046 元免费额度，每次 API 调用消耗约 0.003 元
+3. 修改 `config.py` 设置 `provider="tikhub"` 并填入 `api_key`
+4. 重启服务即可看到真实数据
+
+### 其他平台
+
+在 `services/` 下实现对应的 `<Name>Client` 类，遵循 `MockYuqingClient` 的接口即可。

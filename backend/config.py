@@ -6,17 +6,17 @@ from typing import Literal
 from pydantic import BaseModel
 
 class APIConfig(BaseModel):
-    provider: Literal["mock", "xinbang", "qimai", "chanmama"] = "mock"
+    provider: Literal["mock", "tikhub", "mysql"] = "mock"
     api_key: str = ""
     api_secret: str = ""
     base_url: str = ""
     timeout: int = 30
 
-# 当前激活配置
+# 当前激活配置（MySQL 数据库模式）
 CURRENT_CONFIG = APIConfig(
-    provider="mock",
-    api_key="mock_key_12345",
-    api_secret="mock_secret",
+    provider="mysql",  # mock | tikhub | mysql
+    api_key="",
+    api_secret="",
 )
 
 def get_client():
@@ -24,10 +24,13 @@ def get_client():
     if CURRENT_CONFIG.provider == "mock":
         from services.mock_client import MockYuqingClient
         return MockYuqingClient(api_key=CURRENT_CONFIG.api_key, secret=CURRENT_CONFIG.api_secret)
-    
-    # 其他真实API接入点（预留接口）
-    # elif CURRENT_CONFIG.provider == "xinbang":
-    #     from services.xinbang_client import XinbangClient
-    #     return XinbangClient(...)
-    
+
+    elif CURRENT_CONFIG.provider == "tikhub":
+        from services.tikhub_client import TikhubYuqingClient
+        return TikhubYuqingClient(api_key=CURRENT_CONFIG.api_key, secret=CURRENT_CONFIG.api_secret)
+
+    elif CURRENT_CONFIG.provider == "mysql":
+        from services.mysql_client import MySQLYuqingClient
+        return MySQLYuqingClient()
+
     raise ValueError(f"Unknown provider: {CURRENT_CONFIG.provider}")

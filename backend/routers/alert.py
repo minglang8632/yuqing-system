@@ -1,9 +1,12 @@
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from typing import List, Optional
-from models.schemas import AlertRule, AlertRecord, YuqingItem
-from services.mock_client import get_alert_rules, add_alert_rule, delete_alert_rule, get_alert_records, add_alert_record
-import uuid
+from services.mysql_client import (
+    get_alert_rules, add_alert_rule, delete_alert_rule,
+    get_alert_records, add_alert_record,
+    get_alert_recipients, add_alert_recipient, delete_alert_recipient,
+    get_alert_keywords, add_alert_keyword, delete_alert_keyword,
+)
 
 router = APIRouter(prefix="/api/alerts", tags=["预警"])
 
@@ -15,11 +18,13 @@ class CreateAlertRule(BaseModel):
     channels: List[str] = ["web"]
 
 class CreateAlertRecord(BaseModel):
-    rule_id: str
+    rule_id: int
     rule_name: str
-    item: YuqingItem
-    message: str
-    channel: str = "web"
+    item_id: str = ""
+    item_title: str = ""
+    keyword: str = ""
+    heat: int = 0
+    sentiment: str = "中性"
 
 @router.get("/rules")
 def list_rules():
@@ -27,19 +32,20 @@ def list_rules():
 
 @router.post("/rules")
 def create_rule(rule: CreateAlertRule):
-    new_rule = AlertRule(
-        id=str(uuid.uuid4())[:8],
+    kw = ",".join(rule.keywords) if rule.keywords else ""
+    sent = rule.sentiment_filter or "中性"
+    ch = rule.channels[0] if rule.channels else "web"
+    new_rule = add_alert_rule(
         name=rule.name,
-        keywords=rule.keywords,
+        keyword=kw,
         threshold=rule.threshold,
-        sentiment_filter=rule.sentiment_filter,
-        channels=rule.channels,
+        sentiment=sent,
+        channel=ch,
     )
-    add_alert_rule(new_rule)
     return {"code": 0, "data": new_rule}
 
 @router.delete("/rules/{rule_id}")
-def remove_rule(rule_id: str):
+def remove_rule(rule_id: int):
     ok = delete_alert_rule(rule_id)
     if not ok:
         raise HTTPException(status_code=404, detail="Rule not found")
@@ -51,13 +57,56 @@ def list_records():
 
 @router.post("/records")
 def create_record(record: CreateAlertRecord):
-    new_record = AlertRecord(
-        id=str(uuid.uuid4())[:8],
+    add_alert_record(
         rule_id=record.rule_id,
-        rule_name=record.rule_name,
-        item=record.item,
-        message=record.message,
-        channel=record.channel,
+        item_id=record.item_id or "",
+        item_title=record.item_title,
+        keyword=record.keyword,
+        heat=record.heat,
+        sentiment=record.sentiment or "中性",
     )
-    add_alert_record(new_record)
-    return {"code": 0, "data": new_record}
+    return {"code": 0, "msg": "ok"}
+
+# ─── 预警接收人 ───────────────────────────────
+class CreateRecipient(BaseModel):
+    name: str
+    phone: str = ""
+    email: str = ""
+    role: str = "接收人"
+
+@router.get("/recipients")
+def list_recipients():
+    return {"code": 0, "data": get_alert_recipients()}
+
+@router.post("/recipients")
+def create_recipient(r: CreateRecipient):
+    new = add_alert_recipient(name=r.name, phone=r.phone, email=r.email, role=r.role)
+    return {"code": 0, "data": new}
+
+@router.delete("/recipients/{recipient_id}")
+def remove_recipient(recipient_id: int):
+    ok = delete_alert_recipient(recipient_id)
+    if not ok:
+        raise HTTPException(status_code=404, detail="Recipient not found")
+    return {"code": 0, "msg": "deleted"}
+
+# ─── 预警关键词 ───────────────────────────────
+class CreateKeyword(BaseModel):
+    keyword: str
+    remark: str = ""
+
+@router.get("/keywords")
+def list_keywords():
+    return {"code": 0, "data": get_alert_keywords()}
+
+@router.post("/keywords")
+def create_keyword(k: CreateKeyword):
+    new = add_alert_keyword(keyword=k.keyword, remark=k.remark)
+    return {"code": 0, "data": new}
+
+@router.delete("/keywords/{keyword_id}")
+def remove_keyword(keyword_id: int):
+    ok = delete_alert_keyword(keyword_id)
+    if not ok:
+        raise HTTPException(status_code=404, detail="Keyword not found")
+    return {"code": 0, "msg": "deleted"}

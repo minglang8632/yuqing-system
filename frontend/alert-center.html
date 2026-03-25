@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>预警中心 - 政务舆情监测平台</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script>(function(){var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);if(!localStorage.getItem('auth_token')&&!document.cookie.match(/auth_token=/)){window.location.href='/login.html';} })();</script>
+  <style>
+    /* ============================================
+       预警中心 独立页面
+       ============================================ */
+
+    /* 页面标题区 */
+    .page-hd {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 24px; flex-wrap: wrap; gap: 12px;
+    }
+    .page-hd-left {}
+    .page-hd-title { font-size: 24px; font-weight: 700; color: var(--text-primary); letter-spacing: -0.3px; }
+    .page-hd-sub { font-size: 13px; color: var(--text-tertiary); margin-top: 4px; }
+    .page-hd-right { display: flex; align-items: center; gap: 8px; }
+
+    /* 预警统计条 */
+    .alert-stats-bar {
+      display: flex;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-xl);
+      overflow: hidden;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow-card);
+    }
+    .alert-stat-item {
+      flex: 1;
+      display: flex; align-items: center; justify-content: center;
+      gap: 12px;
+      padding: 18px 20px;
+      border-right: 1px solid var(--glass-border);
+      transition: background 0.2s;
+    }
+    .alert-stat-item:last-child { border-right: none; }
+    .alert-stat-item:hover { background: rgba(59,130,246,0.04); }
+    .alert-stat-icon {
+      width: 40px; height: 40px;
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .alert-stat-icon svg { width: 18px; height: 18px; }
+    .alert-stat-num { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
+    .alert-stat-lbl { font-size: 12px; color: var(--text-tertiary); margin-top: 4px; }
+
+    /* 主体：左侧列表 + 右侧管理面板 */
+    .alert-center-body {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 16px;
+      align-items: start;
+    }
+
+    /* 负面舆情列表表格 */
+    .neg-table-wrap {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-xl);
+      overflow: hidden;
+      box-shadow: var(--shadow-card);
+    }
+    .neg-table-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .neg-table-title {
+      font-size: 15px; font-weight: 700; color: var(--text-primary);
+      display: flex; align-items: center; gap: 8px;
+    }
+    .neg-table-title svg { width: 16px; height: 16px; stroke: var(--negative); }
+    .neg-table-meta { font-size: 12px; color: var(--text-tertiary); }
+    .neg-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .neg-table th {
+      padding: 10px 14px; font-size: 11px; font-weight: 600;
+      color: var(--text-tertiary); text-align: left;
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      white-space: nowrap; letter-spacing: 0.3px;
+    }
+    .neg-table td {
+      padding: 10px 14px; border-bottom: 1px solid var(--border);
+      color: var(--text-primary); max-width: 200px;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .neg-table tr:last-child td { border-bottom: none; }
+    .neg-table tbody tr { transition: background 0.15s; cursor: pointer; }
+    .neg-table tbody tr:hover td { background: rgba(59,130,246,0.04); }
+    .src-tag {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 9px; border-radius: 20px;
+      font-size: 11px; font-weight: 500;
+    }
+    .time-str { font-size: 11px; color: var(--text-tertiary); white-space: nowrap; }
+    .emotion-pill {
+      display: inline-block; padding: 2px 8px; border-radius: 20px;
+      font-size: 11px; font-weight: 600;
+    }
+    .emotion-pill.red { background: rgba(239,68,68,0.1); color: var(--negative); border: 1px solid rgba(239,68,68,0.15); }
+    .emotion-pill.orange { background: rgba(245,158,11,0.1); color: var(--warning); border: 1px solid rgba(245,158,11,0.15); }
+    .emotion-pill.purple { background: rgba(139,92,246,0.1); color: #a78bfa; border: 1px solid rgba(139,92,246,0.15); }
+    .emotion-pill.blue { background: rgba(59,130,246,0.1); color: var(--accent-light); border: 1px solid rgba(59,130,246,0.15); }
+    .detail-link { color: var(--accent-light); font-size: 12px; cursor: pointer; }
+    .detail-link:hover { text-decoration: underline; }
+    .neg-table-empty { padding: 40px; text-align: center; color: var(--text-tertiary); font-size: 13px; }
+
+    /* 分页 */
+    .neg-pagination { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 12px; border-top: 1px solid var(--border); }
+    .neg-pg-btn { padding: 4px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text-primary); font-size: 12px; cursor: pointer; transition: all 0.15s; }
+    .neg-pg-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .neg-pg-btn.active { background: var(--accent); color: white; border-color: var(--accent); }
+    .neg-pg-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .neg-pg-info { font-size: 12px; color: var(--text-tertiary); margin: 0 10px; }
+
+    /* 右侧管理卡片 */
+    .alert-right { display: flex; flex-direction: column; gap: 16px; }
+    .mini-card { background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: var(--radius-xl); overflow: hidden; box-shadow: var(--shadow-card); }
+    .mini-card-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 16px; border-bottom: 1px solid var(--border); background: var(--surface);
+    }
+    .mini-card-title {
+      font-size: 14px; font-weight: 700; color: var(--text-primary);
+      display: flex; align-items: center; gap: 8px;
+    }
+    .mini-card-title svg { width: 14px; height: 14px; stroke: var(--accent-light); flex-shrink: 0; }
+    .mini-card-count {
+      font-size: 11px; color: var(--text-tertiary);
+      background: var(--surface-2); padding: 2px 8px; border-radius: 20px;
+    }
+    .mini-card-body { padding: 8px; max-height: 220px; overflow-y: auto; }
+    .mini-card-body::-webkit-scrollbar { width: 3px; }
+    .mini-card-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    .recipient-item, .keyword-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 9px 10px; border-radius: var(--radius-md);
+      transition: background 0.15s; gap: 8px;
+    }
+    .recipient-item:hover, .keyword-item:hover { background: rgba(59,130,246,0.04); }
+    .recipient-name { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+    .recipient-meta { font-size: 11px; color: var(--text-tertiary); margin-top: 3px; display: flex; gap: 6px; flex-wrap: wrap; }
+    .recipient-role { padding: 1px 7px; border-radius: 20px; background: rgba(59,130,246,0.1); color: var(--accent-light); font-size: 10px; font-weight: 600; }
+    .keyword-name { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+    .keyword-remark { font-size: 11px; color: var(--text-tertiary); margin-top: 3px; }
+    .del-btn {
+      width: 24px; height: 24px; border-radius: 8px;
+      border: 1px solid var(--border); background: transparent;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+      color: var(--text-tertiary); transition: all 0.15s; flex-shrink: 0;
+    }
+    .del-btn:hover { border-color: var(--negative); color: var(--negative); background: rgba(239,68,68,0.06); }
+    .del-btn svg { width: 13px; height: 13px; }
+
+    .mini-add-form { display: flex; gap: 6px; padding: 10px; border-top: 1px solid var(--border); }
+    .mini-add-form input {
+      flex: 1; min-width: 0; padding: 7px 10px; border-radius: var(--radius-md);
+      border: 1px solid var(--border); background: var(--surface);
+      color: var(--text-primary); font-size: 12px; outline: none;
+      transition: border-color 0.15s;
+    }
+    .mini-add-form input:focus { border-color: rgba(59,130,246,0.4); }
+    .mini-add-form input::placeholder { color: var(--text-tertiary); }
+    .mini-add-btn {
+      padding: 7px 14px; border-radius: var(--radius-md);
+      background: var(--accent); color: white; border: none;
+      font-size: 13px; font-weight: 600; cursor: pointer;
+      white-space: nowrap; transition: opacity 0.15s;
+    }
+    .mini-add-btn:hover { opacity: 0.85; }
+    .mini-empty { padding: 24px; text-align: center; color: var(--text-tertiary); font-size: 12px; }
+
+    /* 底部操作条 */
+    .alert-action-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--glass-bg); border: 1px solid var(--glass-border);
+      border-radius: var(--radius-xl); padding: 12px 18px;
+      margin-top: 16px; box-shadow: var(--shadow-card);
+      flex-wrap: wrap; gap: 10px;
+    }
+    .alert-action-left, .alert-action-right { display: flex; gap: 8px; flex-wrap: wrap; }
+    .action-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 16px; border-radius: var(--radius-md);
+      font-size: 13px; font-weight: 600; cursor: pointer;
+      border: 1px solid var(--border); background: var(--surface);
+      color: var(--text-primary); text-decoration: none;
+      transition: all 0.15s;
+    }
+    .action-btn:hover { border-color: rgba(59,130,246,0.3); background: rgba(59,130,246,0.06); }
+    .action-btn svg { width: 14px; height: 14px; }
+    .action-btn.primary { background: var(--accent); color: white; border-color: var(--accent); }
+    .action-btn.primary:hover { opacity: 0.85; }
+    .action-btn.success { background: var(--positive); color: white; border-color: var(--positive); }
+    .action-btn.success:hover { opacity: 0.85; }
+    .action-btn.danger { background: rgba(239,68,68,0.08); color: var(--negative); border-color: rgba(239,68,68,0.2); }
+    .action-btn.danger:hover { background: rgba(239,68,68,0.14); }
+
+    @media (max-width: 1100px) { .alert-center-body { grid-template-columns: 1fr; } .alert-right { flex-direction: row; } }
+    @media (max-width: 700px) { .alert-stat-item { padding: 12px 10px; } .alert-right { flex-direction: column; } .alert-action-bar { flex-direction: column; } }
+  </style>
+</head>
+<body>
+  <div class="bg-mesh"></div>
+  <div class="bg-grid"></div>
+  <div class="page-shell">
+
+    <!-- 顶部导航 -->
+    <nav class="top-nav">
+      <div class="top-nav-brand">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        </svg>
+        政务舆情监测平台 <span>· 建外街道</span>
+      </div>
+      <div class="top-nav-links">
+        <a href="index.html" class="top-nav-link">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
+          首页
+        </a>
+        <a href="dashboard.html" class="top-nav-link">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          监测大屏
+        </a>
+        <a href="list.html" class="top-nav-link">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+          舆情列表
+        </a>
+        <a href="stats.html" class="top-nav-link">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          统计报表
+        </a>
+        <a href="alert-center.html" class="top-nav-link active">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+          预警中心
+        </a>
+      </div>
+      <div class="top-nav-right">
+        <div class="top-nav-badge"><span class="pulse-dot"></span>实时数据</div>
+        <button class="theme-toggle" title="切换主题" onclick="toggleTheme()">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        </button>
+      </div>
+    </nav>
+
+    <!-- 页面内容 -->
+    <div class="page-content">
+
+      <!-- 页面标题 -->
+      <div class="page-hd">
+        <div class="page-hd-left">
+          <div class="page-hd-title">预警中心</div>
+          <div class="page-hd-sub">负面舆情实时监控 · 预警接收人管理 · 关键词设置</div>
+        </div>
+        <div class="page-hd-right">
+          <span style="font-size:12px;color:var(--text-tertiary);" id="last-update"></span>
+        </div>
+      </div>
+
+      <!-- 预警统计条 -->
+      <div class="alert-stats-bar">
+        <div class="alert-stat-item">
+          <div class="alert-stat-icon" style="background:rgba(239,68,68,0.1);">
+            <svg viewBox="0 0 24 24" fill="none" stroke="var(--negative)" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+          </div>
+          <div>
+            <div class="alert-stat-num" style="color:var(--negative);" id="ac-total-neg">--</div>
+            <div class="alert-stat-lbl">负面舆情</div>
+          </div>
+        </div>
+        <div class="alert-stat-item">
+          <div class="alert-stat-icon" style="background:rgba(59,130,246,0.1);">
+            <svg viewBox="0 0 24 24" fill="none" stroke="var(--accent-light)" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+          </div>
+          <div>
+            <div class="alert-stat-num" style="color:var(--accent-light);" id="ac-recipient-count">--</div>
+            <div class="alert-stat-lbl">接收人数</div>
+          </div>
+        </div>
+        <div class="alert-stat-item">
+          <div class="alert-stat-icon" style="background:rgba(245,158,11,0.1);">
+            <svg viewBox="0 0 24 24" fill="none" stroke="var(--warning)" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+          </div>
+          <div>
+            <div class="alert-stat-num" style="color:var(--warning);" id="ac-keyword-count">--</div>
+            <div class="alert-stat-lbl">关键词数</div>
+          </div>
+        </div>
+        <div class="alert-stat-item">
+          <div class="alert-stat-icon" style="background:rgba(139,92,246,0.1);">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
+          </div>
+          <div>
+            <div class="alert-stat-num" style="color:#a78bfa;" id="ac-platform-count">--</div>
+            <div class="alert-stat-lbl">监测平台</div>
+          </div>
+        </div>
+        <div class="alert-stat-item">
+          <div class="alert-stat-icon" style="background:rgba(34,197,94,0.1);">
+            <svg viewBox="0 0 24 24" fill="none" stroke="var(--positive)" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          </div>
+          <div>
+            <div class="alert-stat-num" style="color:var(--positive);" id="ac-alert-count">--</div>
+            <div class="alert-stat-lbl">预警规则</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 预警中心主体 -->
+      <div class="alert-center-body">
+
+        <!-- 左侧：负面舆情列表 -->
+        <div class="neg-table-wrap">
+          <div class="neg-table-header">
+            <div class="neg-table-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+              负面舆情列表
+            </div>
+            <span class="neg-table-meta" id="neg-list-count">共 -- 条</span>
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="neg-table">
+              <thead>
+                <tr>
+                  <th>序号</th>
+                  <th>来源平台</th>
+                  <th>发布时间</th>
+                  <th>舆情标题</th>
+                  <th>IP属地</th>
+                  <th>情绪词</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="neg-table-body">
+                <tr><td colspan="7" class="neg-table-empty">加载中...</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="neg-pagination" id="neg-pagination"></div>
+        </div>
+
+        <!-- 右侧：接收人 & 关键词 -->
+        <div class="alert-right">
+
+          <!-- 预警接收人管理 -->
+          <div class="mini-card">
+            <div class="mini-card-header">
+              <div class="mini-card-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+                预警接收人
+              </div>
+              <span class="mini-card-count" id="recipient-count">0</span>
+            </div>
+            <div class="mini-card-body" id="recipient-list">
+              <div class="mini-empty">暂无数据</div>
+            </div>
+            <div class="mini-add-form">
+              <input type="text" id="r-name" placeholder="姓名">
+              <input type="text" id="r-phone" placeholder="电话">
+              <button class="mini-add-btn" onclick="addRecipient()">+</button>
+            </div>
+          </div>
+
+          <!-- 预警关键词设置 -->
+          <div class="mini-card">
+            <div class="mini-card-header">
+              <div class="mini-card-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+                预警关键词
+              </div>
+              <span class="mini-card-count" id="keyword-count">0</span>
+            </div>
+            <div class="mini-card-body" id="keyword-list">
+              <div class="mini-empty">暂无数据</div>
+            </div>
+            <div class="mini-add-form">
+              <input type="text" id="kw-word" placeholder="关键词" style="flex:2;">
+              <input type="text" id="kw-remark" placeholder="备注">
+              <button class="mini-add-btn" onclick="addKeyword()">+</button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- 底部操作条 -->
+      <div class="alert-action-bar">
+        <div class="alert-action-left">
+          <button class="action-btn" onclick="exportAlertExcel()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            导出Excel
+          </button>
+          <button class="action-btn" onclick="refreshNegative()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>
+            刷新列表
+          </button>
+        </div>
+        <div class="alert-action-right">
+          <button class="action-btn danger" onclick="location.href='alerts.html'">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            预警规则管理
+          </button>
+          <button class="action-btn success" onclick="location.href='list.html'">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+            查看全部舆情
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+<script>
+function toggleTheme() {
+  const root = document.documentElement;
+  const current = root.getAttribute('data-theme');
+  const next = current === 'light' ? 'dark' : 'light';
+  root.setAttribute('data-theme', next);
+  localStorage.setItem('theme', next);
+}
+
+// 加载时间
+document.getElementById('last-update').textContent = '更新于 ' + new Date().toLocaleString('zh-CN');
+
+// =============================================
+// 预警中心 JS
+// =============================================
+
+let negPage = 1;
+const NEG_PAGE_SIZE = 10;
+
+async function loadNegativeList(page = 1) {
+  negPage = page;
+  const tbody = document.getElementById('neg-table-body');
+  tbody.innerHTML = '<tr><td colspan="7" class="neg-table-empty">加载中...</td></tr>';
+  try {
+    const resp = await fetch(`/api/yuqing/negative?page=${page}&page_size=${NEG_PAGE_SIZE}`);
+    const json = await resp.json();
+    const data = json.data || {};
+    const list = data.list || [];
+    const total = data.total || 0;
+    document.getElementById('neg-list-count').textContent = `共 ${total} 条`;
+    document.getElementById('ac-total-neg').textContent = total;
+    document.getElementById('last-update').textContent = '更新于 ' + new Date().toLocaleString('zh-CN');
+
+    if (list.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="7" class="neg-table-empty">暂无数据</td></tr>';
+    } else {
+      tbody.innerHTML = list.map((item, idx) => {
+        const num = (page - 1) * NEG_PAGE_SIZE + idx + 1;
+        const platform = item.platform_type || item.source || '--';
+        const timeStr = item.publish_time ? new Date(item.publish_time).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}) : '--';
+        const title = item.title || '--';
+        const ipLoc = item.ip_location || '--';
+        const emotion = item.emotion_word && item.emotion_word !== '暂无' ? item.emotion_word : null;
+        const emotionColor = emotion ? getEmotionColor(emotion) : null;
+        const srcBg = getPlatformBg(platform);
+        const itemId = item.id || '';
+        return `<tr onclick="location.href='detail.html?id=${itemId}'" title="点击查看详情">
+          <td style="color:var(--text-tertiary);font-size:12px;">${num}</td>
+          <td><span class="src-tag" style="background:${srcBg.bg};color:${srcBg.color};">${platform}</span></td>
+          <td class="time-str">${timeStr}</td>
+          <td title="${title}">${title}</td>
+          <td style="color:var(--text-tertiary);font-size:12px;">${ipLoc}</td>
+          <td>${emotion ? `<span class="emotion-pill ${emotionColor.cls}">${emotion}</span>` : '--'}</td>
+          <td><span class="detail-link" onclick="event.stopPropagation();location.href='detail.html?id=${itemId}'">查看</span></td>
+        </tr>`;
+      }).join('');
+    }
+
+    const totalPages = Math.ceil(total / NEG_PAGE_SIZE) || 1;
+    const pg = document.getElementById('neg-pagination');
+    if (totalPages <= 1) {
+      pg.innerHTML = '';
+    } else {
+      const pages = [];
+      for (let i = 1; i <= Math.min(totalPages, 5); i++) pages.push(i);
+      pg.innerHTML = `
+        <button class="neg-pg-btn" ${page <= 1 ? 'disabled' : ''} onclick="loadNegativeList(${page - 1})">上一页</button>
+        ${pages.map(p => `<button class="neg-pg-btn ${p === page ? 'active' : ''}" onclick="loadNegativeList(${p})">${p}</button>`).join('')}
+        <button class="neg-pg-btn" ${page >= totalPages ? 'disabled' : ''} onclick="loadNegativeList(${page + 1})">下一页</button>
+        <span class="neg-pg-info">第${page}/${totalPages}页</span>
+      `;
+    }
+  } catch(e) {
+    tbody.innerHTML = '<tr><td colspan="7" class="neg-table-empty">加载失败</td></tr>';
+    console.error(e);
+  }
+}
+
+function getEmotionColor(emotion) {
+  const w = emotion.toLowerCase();
+  if (w.includes('愤怒') || w.includes('悲哀') || w.includes('恐惧') || w.includes('悲伤') || w.includes('焦虑')) return {cls:'red'};
+  if (w.includes('高兴') || w.includes('喜悦') || w.includes('欢乐') || w.includes('开心') || w.includes('兴奋')) return {cls:'purple'};
+  if (w.includes('惊奇') || w.includes('惊讶') || w.includes('好奇')) return {cls:'blue'};
+  return {cls:'orange'};
+}
+
+function getPlatformBg(platform) {
+  const p = (platform || '').toLowerCase();
+  if (p.includes('抖音') || p.includes('douyin')) return {bg:'rgba(255,80,80,0.1)',color:'#ff5050'};
+  if (p.includes('微博') || p.includes('weibo')) return {bg:'rgba(255,120,0,0.1)',color:'#ff7800'};
+  if (p.includes('小红书') || p.includes('red')) return {bg:'rgba(255,70,70,0.1)',color:'#ff4646'};
+  if (p.includes('微信') || p.includes('wechat')) return {bg:'rgba(0,180,80,0.1)',color:'#00b450'};
+  return {bg:'rgba(59,130,246,0.1)',color:'var(--accent-light)'};
+}
+
+function refreshNegative() { loadNegativeList(1); }
+
+function exportAlertExcel() {
+  const rows = document.querySelectorAll('#neg-table-body tr');
+  if (rows.length === 0) { alert('暂无数据可导出'); return; }
+  const firstCell = rows[0].querySelector('td');
+  if (firstCell && firstCell.classList.contains('neg-table-empty')) { alert('暂无数据可导出'); return; }
+  const headers = ['序号','来源平台','发布时间','舆情标题','IP属地','情绪词'];
+  const dataRows = [];
+  rows.forEach(row => {
+    const cells = row.querySelectorAll('td');
+    if (cells.length >= 6) {
+      dataRows.push([
+        cells[0].textContent.trim(),
+        cells[1].textContent.trim(),
+        cells[2].textContent.trim(),
+        cells[3].textContent.trim(),
+        cells[4].textContent.trim(),
+        cells[5].textContent.trim(),
+      ]);
+    }
+  });
+  let csv = '\uFEFF' + headers.join(',') + '\n';
+  dataRows.forEach(r => { csv += r.map(c => `"${c.replace(/"/g,'""')}"`).join(',') + '\n'; });
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `负面舆情_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click(); URL.revokeObjectURL(url);
+}
+
+async function loadRecipients() {
+  try {
+    const resp = await fetch('/api/alerts/recipients');
+    const json = await resp.json();
+    const list = json.data || [];
+    document.getElementById('recipient-count').textContent = list.length;
+    document.getElementById('ac-recipient-count').textContent = list.length;
+    const el = document.getElementById('recipient-list');
+    if (list.length === 0) {
+      el.innerHTML = '<div class="mini-empty">暂无接收人</div>';
+    } else {
+      el.innerHTML = list.map(r => `<div class="recipient-item">
+        <div class="recipient-info">
+          <div class="recipient-name">${r.name}</div>
+          <div class="recipient-meta">
+            ${r.phone ? `<span>${r.phone}</span>` : ''}
+            <span class="recipient-role">${r.role || '接收人'}</span>
+          </div>
+        </div>
+        <button class="del-btn" onclick="deleteRecipient(${r.id})" title="删除">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>
+        </button>
+      </div>`).join('');
+    }
+  } catch(e) { console.error(e); }
+}
+
+async function addRecipient() {
+  const name = document.getElementById('r-name').value.trim();
+  const phone = document.getElementById('r-phone').value.trim();
+  if (!name) { alert('请输入姓名'); return; }
+  try {
+    await fetch('/api/alerts/recipients', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({name, phone, role:'接收人'}),
+    });
+    document.getElementById('r-name').value = '';
+    document.getElementById('r-phone').value = '';
+    loadRecipients();
+  } catch(e) { alert('添加失败'); console.error(e); }
+}
+
+async function deleteRecipient(id) {
+  if (!confirm('确定删除该接收人？')) return;
+  try {
+    await fetch(`/api/alerts/recipients/${id}`, {method:'DELETE'});
+    loadRecipients();
+  } catch(e) { alert('删除失败'); console.error(e); }
+}
+
+async function loadKeywords() {
+  try {
+    const resp = await fetch('/api/alerts/keywords');
+    const json = await resp.json();
+    const list = json.data || [];
+    document.getElementById('keyword-count').textContent = list.length;
+    document.getElementById('ac-keyword-count').textContent = list.length;
+    const el = document.getElementById('keyword-list');
+    if (list.length === 0) {
+      el.innerHTML = '<div class="mini-empty">暂无关键词</div>';
+    } else {
+      el.innerHTML = list.map(k => `<div class="keyword-item">
+        <div>
+          <div class="keyword-name">${k.keyword}</div>
+          ${k.remark ? `<div class="keyword-remark">${k.remark}</div>` : ''}
+        </div>
+        <button class="del-btn" onclick="deleteKeyword(${k.id})" title="删除">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>
+        </button>
+      </div>`).join('');
+    }
+  } catch(e) { console.error(e); }
+}
+
+async function addKeyword() {
+  const keyword = document.getElementById('kw-word').value.trim();
+  const remark = document.getElementById('kw-remark').value.trim();
+  if (!keyword) { alert('请输入关键词'); return; }
+  try {
+    await fetch('/api/alerts/keywords', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({keyword, remark}),
+    });
+    document.getElementById('kw-word').value = '';
+    document.getElementById('kw-remark').value = '';
+    loadKeywords();
+  } catch(e) { alert('添加失败'); console.error(e); }
+}
+
+async function deleteKeyword(id) {
+  if (!confirm('确定删除该关键词？')) return;
+  try {
+    await fetch(`/api/alerts/keywords/${id}`, {method:'DELETE'});
+    loadKeywords();
+  } catch(e) { alert('删除失败'); console.error(e); }
+}
+
+async function initAlertCenter() {
+  loadNegativeList(1);
+  loadRecipients();
+  loadKeywords();
+  try {
+    const resp = await fetch('/api/alerts/rules');
+    const json = await resp.json();
+    document.getElementById('ac-alert-count').textContent = (json.data || []).length;
+    const dResp = await fetch('/api/yuqing/dashboard');
+    const dJson = await dResp.json();
+    document.getElementById('ac-platform-count').textContent = ((dJson.data || {}).source_distribution || []).length;
+  } catch(e) { console.error(e); }
+}
+
+initAlertCenter();
+</script>
+</body>
+</html>

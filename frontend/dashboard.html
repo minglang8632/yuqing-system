@@ -3,203 +3,929 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>监测大屏 - 舆情管理系统 v2</title>
+  <title>舆情监测大屏 - 政务舆情监测平台</title>
+  <link rel="stylesheet" href="styles.css">
+  <script>(function(){var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);if(!localStorage.getItem('auth_token')&&!document.cookie.match(/auth_token=/)){window.location.href='/login.html';} })();</script>
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; background: #0a0e17; color: #e7e9ea; min-height: 100vh; }
-    .nav { background: #1a2332; border-bottom: 1px solid #2f3d52; padding: 0 40px; display: flex; align-items: center; height: 60px; gap: 8px; }
-    .nav-brand { font-size: 20px; font-weight: 700; color: #38bdf8; margin-right: 40px; }
-    .nav a { color: #8899a6; text-decoration: none; padding: 0 16px; height: 60px; line-height: 60px; font-size: 15px; transition: color 0.2s; }
-    .nav a:hover, .nav a.active { color: #fff; border-bottom: 2px solid #38bdf8; }
-    .header { padding: 24px 40px 0; display: flex; justify-content: space-between; align-items: center; }
-    .header h1 { font-size: 24px; color: #fff; }
-    .header .api-badge { background: #1a3a2a; color: #4ade80; padding: 4px 12px; border-radius: 12px; font-size: 12px; }
-    .refresh-btn { background: #1a2332; color: #38bdf8; border: 1px solid #38bdf8; padding: 6px 16px; border-radius: 6px; cursor: pointer; font-size: 13px; }
-    .refresh-btn:hover { background: #38bdf820; }
-    .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; padding: 20px 40px; }
-    .stat-card { background: #1a2332; border: 1px solid #2f3d52; border-radius: 12px; padding: 20px 24px; }
-    .stat-card .label { color: #8899a6; font-size: 13px; margin-bottom: 8px; }
-    .stat-card .value { font-size: 32px; font-weight: 700; }
-    .stat-card .sub { color: #4a5568; font-size: 12px; margin-top: 4px; }
-    .stat-positive { color: #4ade80; }
-    .stat-negative { color: #f87171; }
-    .stat-neutral { color: #fbbf24; }
-    .layout-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 0 40px 20px; }
-    .panel { background: #1a2332; border: 1px solid #2f3d52; border-radius: 12px; padding: 20px; }
-    .panel-title { color: #fff; font-size: 15px; font-weight: 600; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid #2f3d52; }
-    .bar-chart { display: flex; flex-direction: column; gap: 8px; }
-    .bar-row { display: flex; align-items: center; gap: 10px; }
-    .bar-label { width: 50px; font-size: 12px; color: #8899a6; text-align: right; }
-    .bar-track { flex: 1; height: 18px; background: #2f3d52; border-radius: 4px; overflow: hidden; }
-    .bar-fill { height: 100%; border-radius: 4px; transition: width 0.5s; }
-    .bar-positive { background: linear-gradient(90deg, #166534, #4ade80); }
-    .bar-neutral { background: linear-gradient(90deg, #92400e, #fbbf24); }
-    .bar-negative { background: linear-gradient(90deg, #991b1b, #f87171); }
-    .bar-value { width: 40px; font-size: 12px; color: #8899a6; }
-    .source-list { display: flex; flex-direction: column; gap: 6px; }
-    .source-item { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid #1e2a3a; font-size: 13px; }
-    .source-item .name { color: #e7e9ea; }
-    .source-item .count { color: #38bdf8; font-weight: 600; }
-    .kw-cloud { display: flex; flex-wrap: wrap; gap: 8px; }
-    .kw-tag { padding: 4px 12px; border-radius: 16px; font-size: 13px; }
-    .feed { display: flex; flex-direction: column; gap: 10px; max-height: 400px; overflow-y: auto; }
-    .feed-item { background: #151d2b; border-radius: 8px; padding: 12px 16px; cursor: pointer; transition: background 0.2s; }
-    .feed-item:hover { background: #1e2a3a; }
-    .feed-item .title { font-size: 13px; color: #e7e9ea; margin-bottom: 4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-    .feed-item .meta { display: flex; gap: 12px; font-size: 11px; color: #4a5568; }
-    .sentiment-badge { padding: 1px 8px; border-radius: 4px; font-size: 11px; }
-    .sentiment-positive { background: #16653420; color: #4ade80; }
-    .sentiment-neutral { background: #92400e20; color: #fbbf24; }
-    .sentiment-negative { background: #991b1b20; color: #f87171; }
-    .loading { text-align: center; padding: 60px; color: #4a5568; }
+    /* ============================================
+       监测大屏 - 基于真实数据重新设计
+       ============================================ */
+
+    /* 顶部状态条 */
+    .dash-statusbar {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 20px; flex-wrap: wrap; gap: 12px;
+    }
+    .dash-title-block {}
+    .dash-title-main { font-size: 22px; font-weight: 700; color: var(--text-primary); letter-spacing: -0.3px; }
+    .dash-title-sub { font-size: 12px; color: var(--text-tertiary); margin-top: 3px; display: flex; align-items: center; gap: 8px; }
+    .dash-live {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 11px; color: var(--positive);
+      background: rgba(34,197,94,0.08); border: 1px solid rgba(34,197,94,0.15);
+      padding: 3px 10px; border-radius: 20px;
+    }
+    .dash-live .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--positive); animation: livePulse 1.5s ease-in-out infinite; }
+    .dash-meta { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .dash-meta-item { font-size: 12px; color: var(--text-tertiary); display: flex; align-items: center; gap: 4px; }
+
+    /* ============================================
+       区块分组标签
+       ============================================ */
+    .section-label {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase;
+      color: var(--text-tertiary); margin-bottom: 10px; margin-top: 6px;
+    }
+    .section-label::after {
+      content: ''; flex: 1; height: 1px; background: var(--border);
+      opacity: 0.4;
+    }
+    .section-label svg { width: 12px; height: 12px; stroke: var(--text-tertiary); flex-shrink: 0; }
+
+    /* ============================================
+       ROW 1: 统计概览 - 6 cards
+       ============================================ */
+    .stats-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-bottom: 18px; }
+    .stat-card {
+      background: var(--glass-bg); backdrop-filter: blur(12px);
+      border: 1px solid var(--glass-border); border-radius: var(--radius-lg);
+      padding: 20px 18px;
+      box-shadow: var(--shadow-card);
+      position: relative; overflow: hidden;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      animation: fadeSlideUp 0.5s cubic-bezier(0.16,1,0.3,1) both;
+      min-width: 0;
+    }
+    .stat-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-glow); }
+    .stat-card::before {
+      content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+    }
+    .stat-card:nth-child(1) { animation-delay: 0.05s; }
+    .stat-card:nth-child(1)::before { background: var(--accent); }
+    .stat-card:nth-child(2) { animation-delay: 0.1s; }
+    .stat-card:nth-child(2)::before { background: var(--positive); }
+    .stat-card:nth-child(3) { animation-delay: 0.15s; }
+    .stat-card:nth-child(3)::before { background: var(--negative); }
+    .stat-card:nth-child(4) { animation-delay: 0.2s; }
+    .stat-card:nth-child(4)::before { background: var(--warning); }
+    .stat-card:nth-child(5) { animation-delay: 0.25s; }
+    .stat-card:nth-child(5)::before { background: #8b5cf6; }
+    .stat-card:nth-child(6) { animation-delay: 0.3s; }
+    .stat-card:nth-child(6)::before { background: #06b6d4; }
+
+    .stat-icon { margin-bottom: 10px; }
+    .stat-icon svg { width: 18px; height: 18px; }
+    .stat-num {
+      font-size: 28px; font-weight: 700; letter-spacing: -1px;
+      line-height: 1; font-variant-numeric: tabular-nums;
+      margin-bottom: 5px;
+    }
+    .stat-lbl { font-size: 11px; color: var(--text-tertiary); }
+    .stat-trend { display: flex; align-items: center; gap: 3px; font-size: 11px; margin-top: 6px; font-weight: 500; }
+    .stat-trend.up { color: var(--positive); }
+    .stat-trend.down { color: var(--negative); }
+    .stat-trend.neutral { color: var(--warning); }
+    .stat-trend svg { width: 10px; height: 10px; }
+
+    /* ============================================
+       ROW 2: 平台 + 情感 + 情绪词 3列
+       ============================================ */
+    .main-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-bottom: 14px; align-items: start; }
+
+    /* 平台概况 - 环形图 */
+    .donut-wrap { display: flex; align-items: center; justify-content: center; gap: 24px; padding: 8px 0; }
+    .donut-chart { position: relative; width: 140px; height: 140px; flex-shrink: 0; }
+    .donut-svg { width: 140px; height: 140px; transform: rotate(-90deg); }
+    .donut-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .donut-total { font-size: 22px; font-weight: 700; color: var(--text-primary); line-height: 1; }
+    .donut-label { font-size: 10px; color: var(--text-tertiary); margin-top: 3px; }
+    .donut-legend { display: flex; flex-direction: column; gap: 9px; }
+    .donut-item { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+    .donut-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .donut-name { color: var(--text-secondary); flex: 1; }
+    .donut-val { font-weight: 600; color: var(--text-primary); }
+    .donut-pct { font-size: 11px; color: var(--text-tertiary); width: 34px; text-align: right; }
+
+    /* 情感分布 - 环形 */
+    .ring-wrap { display: flex; align-items: center; justify-content: center; gap: 28px; padding: 8px 0; }
+    .ring-chart { position: relative; width: 130px; height: 130px; flex-shrink: 0; }
+    .ring-svg { width: 130px; height: 130px; transform: rotate(-90deg); }
+    .ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .ring-total { font-size: 20px; font-weight: 700; color: var(--text-primary); }
+    .ring-label { font-size: 10px; color: var(--text-tertiary); }
+    .ring-legend { display: flex; flex-direction: column; gap: 11px; }
+    .ring-item { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+    .ring-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+    .ring-name { color: var(--text-secondary); }
+    .ring-num { font-weight: 600; color: var(--text-primary); margin-left: auto; padding-left: 14px; }
+
+    /* 情绪词分布 - 水平条形图 */
+    .emotion-bars { display: flex; flex-direction: column; gap: 10px; }
+    .emotion-row { display: flex; flex-direction: column; gap: 5px; }
+    .emotion-label { font-size: 11px; color: var(--text-secondary); display: flex; align-items: center; justify-content: space-between; }
+    .emotion-label span { font-weight: 600; color: var(--text-primary); }
+    .emotion-track { display: flex; height: 10px; border-radius: 5px; overflow: hidden; gap: 2px; }
+    .emotion-seg { height: 100%; border-radius: 2px; min-width: 2px; transition: width 0.8s cubic-bezier(0.16,1,0.3,1); }
+    .emotion-seg.pos { background: var(--positive); }
+    .emotion-seg.neg { background: var(--negative); }
+    .emotion-seg.neu { background: var(--warning); }
+    .emotion-seg.neu2 { background: #8b5cf6; }
+    .emotion-seg.neu3 { background: #06b6d4; }
+    .emotion-seg.neu4 { background: #ec4899; }
+
+    /* ============================================
+       ROW 3: 7日趋势 + 提及地区 2:3
+       ============================================ */
+    .mid-grid { display: grid; grid-template-columns: 2fr 3fr; gap: 14px; margin-bottom: 14px; align-items: start; }
+
+    /* 7日趋势 */
+    .trend-line-wrap { height: 148px; display: flex; align-items: flex-end; gap: 8px; padding: 8px 4px 0; position: relative; }
+    .trend-line-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; position: relative; z-index: 1; }
+    .trend-bars { display: flex; align-items: flex-end; gap: 2px; flex: 1; width: 100%; }
+    .trend-bar { flex: 1; min-height: 3px; border-radius: 2px 2px 0 0; transition: height 0.8s cubic-bezier(0.16,1,0.3,1); }
+    .trend-bar.pos { background: var(--positive); opacity: 0.8; }
+    .trend-bar.neu { background: var(--warning); opacity: 0.6; }
+    .trend-bar.neg { background: var(--negative); opacity: 0.8; }
+    .trend-lbl { font-size: 10px; color: var(--text-tertiary); white-space: nowrap; }
+    .trend-total-lbl { font-size: 10px; color: var(--accent-light); font-weight: 600; margin-top: 2px; }
+
+    /* 地区分布 */
+    .region-list { display: flex; flex-direction: column; gap: 9px; }
+    .region-item { display: flex; align-items: center; gap: 10px; }
+    .region-name { font-size: 12px; color: var(--text-secondary); width: 52px; flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .region-track { flex: 1; height: 10px; background: var(--surface-2); border-radius: 5px; overflow: hidden; border: 1px solid var(--border); }
+    .region-fill { height: 100%; border-radius: 5px; background: linear-gradient(90deg, var(--accent), var(--accent-light)); transition: width 1s cubic-bezier(0.16,1,0.3,1); }
+    .region-val { font-size: 12px; color: var(--accent-light); font-weight: 600; width: 36px; text-align: right; flex-shrink: 0; }
+
+    /* ============================================
+       ROW 4: 发布地区 + TOP作者 2列
+       ============================================ */
+    .bottom-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; align-items: start; }
+
+    /* 发布地区 */
+    .pub-region-list { display: flex; flex-direction: column; gap: 9px; }
+
+    /* TOP作者 */
+    .author-list { display: flex; flex-direction: column; gap: 10px; }
+    .author-item { display: flex; align-items: center; gap: 10px; }
+    .author-rank { width: 18px; height: 18px; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; flex-shrink: 0; }
+    .author-rank.r1 { background: rgba(239,68,68,0.15); color: var(--negative); border: 1px solid rgba(239,68,68,0.2); }
+    .author-rank.r2 { background: rgba(245,158,11,0.15); color: var(--warning); border: 1px solid rgba(245,158,11,0.2); }
+    .author-rank.r3 { background: rgba(59,130,246,0.15); color: var(--accent-light); border: 1px solid rgba(59,130,246,0.2); }
+    .author-rank.rn { background: var(--surface-2); color: var(--text-tertiary); border: 1px solid var(--border); }
+    .author-name { font-size: 12px; color: var(--text-primary); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .author-count { font-size: 12px; color: var(--accent-light); font-weight: 600; flex-shrink: 0; }
+    .author-track { flex: 0 0 80px; height: 6px; background: var(--surface-2); border-radius: 3px; overflow: hidden; border: 1px solid var(--border); }
+    .author-fill { height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--accent), var(--accent-light)); transition: width 0.8s cubic-bezier(0.16,1,0.3,1); }
+
+    /* ============================================
+       ROW 5: 最新舆情动态 + 关键词标签 3:2
+       ============================================ */
+    .event-grid { display: grid; grid-template-columns: 3fr 2fr; gap: 14px; margin-bottom: 14px; align-items: start; }
+
+    /* 最新舆情动态 */
+    .info-item {
+      padding: 14px 20px; border-bottom: 1px solid var(--border-subtle);
+      cursor: pointer; transition: background 0.15s;
+      position: relative;
+    }
+    .info-item:hover { background: rgba(59,130,246,0.03); }
+    .info-item:last-child { border-bottom: none; }
+    .info-header { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .info-source {
+      background: rgba(59,130,246,0.12); color: var(--accent-light);
+      padding: 2px 10px; border-radius: 4px;
+      font-size: 11px; font-weight: 600;
+      border: 1px solid rgba(59,130,246,0.15);
+    }
+    .info-time { font-size: 11px; color: var(--text-tertiary); margin-left: auto; }
+    .info-title { font-size: 13px; color: var(--text-primary); font-weight: 500; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 6px; }
+    .info-footer { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .info-kw { background: var(--surface-2); color: var(--text-secondary); padding: 2px 8px; border-radius: 4px; font-size: 11px; }
+    .info-sent { display: flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; margin-left: auto; }
+    .info-sent::before { content: ''; width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+    .sent-green::before { background: var(--positive); box-shadow: 0 0 6px var(--positive); }
+    .sent-red::before { background: var(--negative); box-shadow: 0 0 6px var(--negative); }
+    .sent-yellow::before { background: var(--warning); box-shadow: 0 0 6px var(--warning); }
+    .sent-green { color: var(--positive); }
+    .sent-red { color: var(--negative); }
+    .sent-yellow { color: var(--warning); }
+
+    /* 关键词标签云 */
+    .tag-cloud { display: flex; flex-wrap: wrap; gap: 8px; align-content: flex-start; padding: 4px 0; }
+    .tag-item {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 4px 12px; border-radius: 20px;
+      font-size: 12px; font-weight: 500;
+      cursor: default;
+      transition: transform 0.15s, box-shadow 0.15s;
+      border: 1px solid;
+      animation: fadeSlideUp 0.4s cubic-bezier(0.16,1,0.3,1) both;
+    }
+    .tag-item:hover { transform: translateY(-1px); box-shadow: var(--shadow-glow); }
+    .tag-item.large { font-size: 14px; padding: 5px 14px; }
+    .tag-item.medium { font-size: 12px; padding: 4px 12px; }
+    .tag-item.small { font-size: 11px; padding: 3px 10px; }
+    .tag-dot { width: 5px; height: 5px; border-radius: 50%; }
+
+    /* ============================================
+       辅助组件
+       ============================================ */
+    .chart-tabs { display: flex; gap: 6px; }
+    .chart-tab {
+      padding: 4px 12px; border-radius: 6px;
+      font-size: 12px; font-weight: 500; cursor: pointer;
+      color: var(--text-tertiary); transition: all 0.15s;
+      border: 1px solid transparent; user-select: none;
+    }
+    .chart-tab:hover { color: var(--text-secondary); }
+    .chart-tab.active {
+      background: rgba(59,130,246,0.1); border-color: rgba(59,130,246,0.2);
+      color: var(--accent-light);
+    }
+    .live-indicator {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12px; color: var(--positive);
+      background: rgba(34,197,94,0.08); border: 1px solid rgba(34,197,94,0.2);
+      padding: 4px 12px; border-radius: 20px;
+    }
+    .live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--positive); box-shadow: 0 0 8px var(--positive); animation: livePulse 1.5s ease-in-out infinite; }
+
+    .card-short-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+    .sent-legend { display: flex; gap: 12px; align-items: center; }
+    .sent-legend-item { font-size: 11px; display: flex; align-items: center; gap: 4px; color: var(--c); }
+    .sent-legend-item::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--c); flex-shrink: 0; }
+
+    @keyframes livePulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(0.7); } }
+
+    @media (max-width: 1200px) {
+      .stats-row { grid-template-columns: repeat(3, 1fr); }
+      .main-grid { grid-template-columns: 1fr 1fr; }
+      .mid-grid { grid-template-columns: 1fr; }
+      .bottom-grid { grid-template-columns: 1fr 1fr; }
+      .event-grid { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 900px) {
+      .stats-row { grid-template-columns: repeat(2, 1fr); }
+      .main-grid { grid-template-columns: 1fr; }
+      .mid-grid { grid-template-columns: 1fr; }
+      .bottom-grid { grid-template-columns: 1fr; }
+      .event-grid { grid-template-columns: 1fr; }
+      .trend-line-wrap { height: 100px; }
+    }
+    @media (max-width: 600px) {
+      .stats-row { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    }
   </style>
 </head>
 <body>
-  <nav class="nav">
-    <span class="nav-brand">🛡️ 舆情系统 v2</span>
-    <a href="index.html">首页</a>
-    <a href="dashboard.html" class="active">监测大屏</a>
-    <a href="list.html">舆情列表</a>
-    <a href="stats.html">统计报表</a>
-    <a href="alerts.html">预警配置</a>
+<div class="bg-mesh"></div>
+<div class="bg-grid"></div>
+<div class="page-shell">
+
+  <!-- Top Navbar -->
+  <nav class="top-nav">
+    <div class="top-nav-brand">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+      </svg>
+      政务舆情监测平台 <span>· 建外街道</span>
+    </div>
+    <div class="top-nav-links">
+      <a href="index.html" class="top-nav-link">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        首页
+      </a>
+      <a href="dashboard.html" class="top-nav-link active">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        监测大屏
+      </a>
+      <a href="list.html" class="top-nav-link">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        舆情列表
+      </a>
+      <a href="stats.html" class="top-nav-link">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        统计报表
+      </a>
+      <a href="alert-center.html" class="top-nav-link">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+        预警中心
+      </a>
+    </div>
+    <div class="top-nav-right">
+      <div class="live-indicator"><span class="live-dot"></span>实时数据</div>
+      <div class="top-nav-clock" id="clock">--</div>
+      <button class="top-nav-refresh" onclick="loadDashboard()">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>
+        刷新
+      </button>
+      <button class="theme-toggle" id="theme-toggle" title="切换主题" onclick="toggleTheme()">
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+      </button>
+    </div>
   </nav>
-  <div class="header">
-    <h1>📡 实时监测大屏</h1>
-    <div style="display:flex;gap:12px;align-items:center;">
-      <span class="api-badge">● API: Mock (可切换真实API)</span>
-      <button class="refresh-btn" onclick="loadDashboard()">🔄 刷新</button>
-    </div>
-  </div>
 
-  <div class="grid">
-    <div class="stat-card">
-      <div class="label">今日新增舆情</div>
-      <div class="value stat-positive" id="total-today">--</div>
-      <div class="sub">近24小时数据</div>
-    </div>
-    <div class="stat-card">
-      <div class="label">本周累计舆情</div>
-      <div class="value" id="total-week">--</div>
-      <div class="sub">近7天数据</div>
-    </div>
-    <div class="stat-card">
-      <div class="label">今日负面舆情</div>
-      <div class="value stat-negative" id="negative-today">--</div>
-      <div class="sub" id="negative-ratio">占比 --</div>
-    </div>
-    <div class="stat-card">
-      <div class="label">平均热度</div>
-      <div class="value stat-neutral" id="avg-heat">--</div>
-      <div class="sub">综合热度指数</div>
-    </div>
-  </div>
+  <!-- Page Content -->
+  <div class="page-content">
 
-  <div class="layout-2col">
-    <div class="panel">
-      <div class="panel-title">📈 24小时情感趋势</div>
-      <div class="bar-chart" id="trend-chart"></div>
+    <!-- Header -->
+    <div class="dash-statusbar">
+      <div class="dash-title-block">
+        <div class="dash-title-main">舆情监测大屏</div>
+        <div class="dash-title-sub">
+          <span class="dash-live"><span class="dot"></span>数据实时更新</span>
+          &nbsp;·&nbsp;监测抖音 / 微博 / 微信公众号 / 小红书
+        </div>
+      </div>
+      <div class="dash-meta">
+        <div class="dash-meta-item">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          更新于 <span id="last-update">--</span>
+        </div>
+        <div class="dash-meta-item">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
+          北京市朝阳区建外街道
+        </div>
+      </div>
     </div>
-    <div class="panel">
-      <div class="panel-title">📍 来源分布</div>
-      <div class="source-list" id="source-list"></div>
+
+    <!-- ROW 1: 统计概览 6 cards -->
+    <div class="section-label">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+      数据概览
+    </div>
+    <div class="stats-row" id="stats-row">
+      <div class="stat-card">
+        <div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="var(--accent-light)" stroke-width="1.5"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></div>
+        <div class="stat-num" style="color:var(--accent-light);" id="s-total">--</div>
+        <div class="stat-lbl">舆情总数</div>
+        <div class="stat-trend neutral" id="s-total-trend"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/></svg>全量</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="var(--positive)" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+        <div class="stat-num" style="color:var(--positive);" id="s-today">--</div>
+        <div class="stat-lbl">今日新增</div>
+        <div class="stat-trend up" id="s-today-trend"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="18 15 12 9 6 15"/></svg>实时</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="var(--negative)" stroke-width="1.5"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+        <div class="stat-num" style="color:var(--negative);" id="s-neg">--</div>
+        <div class="stat-lbl">负面舆情</div>
+        <div class="stat-trend down" id="s-neg-trend"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>全部</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="var(--warning)" stroke-width="1.5"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg></div>
+        <div class="stat-num" style="color:var(--warning);" id="s-neg-ratio">--%</div>
+        <div class="stat-lbl">负面占比</div>
+        <div class="stat-trend neutral" id="s-neg-ratio-trend"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/></svg>全部</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="var(--positive)" stroke-width="1.5"><path d="M14 9V5a3 3 0 00-3-3l-4 9v11h11.28a2 2 0 002-1.7l1.38-9a2 2 0 00-2-2.3H14z"/><path d="M7 22H4a2 2 0 01-2-2v-7a2 2 0 012-2h3"/></svg></div>
+        <div class="stat-num" style="color:var(--positive);" id="s-pos">--</div>
+        <div class="stat-lbl">正面舆情</div>
+        <div class="stat-trend up" id="s-pos-trend"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="18 15 12 9 6 15"/></svg>全部</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg></div>
+        <div class="stat-num" style="color:#8b5cf6;" id="s-platforms">--</div>
+        <div class="stat-lbl">监测平台</div>
+        <div class="stat-trend up" id="s-platforms-trend"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="18 15 12 9 6 15"/></svg>全量</div>
+      </div>
+    </div>
+
+    <!-- ROW 2: 平台 + 情感 + 情绪词 -->
+    <div class="section-label">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      平台与情感分析
+    </div>
+    <div class="main-grid">
+
+      <!-- 平台来源分布 -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
+            平台来源分布
+          </div>
+          <span style="font-size:11px;color:var(--text-tertiary);">来源占比</span>
+        </div>
+        <div class="card-body">
+          <div class="donut-wrap">
+            <div class="donut-chart">
+              <svg class="donut-svg" viewBox="0 0 100 100">
+                <circle id="donut-1" cx="50" cy="50" r="38" fill="none" stroke="var(--accent)" stroke-width="12" stroke-dasharray="0 239" opacity="0.9"/>
+                <circle id="donut-2" cx="50" cy="50" r="38" fill="none" stroke="var(--positive)" stroke-width="12" stroke-dasharray="0 239" opacity="0.9"/>
+                <circle id="donut-3" cx="50" cy="50" r="38" fill="none" stroke="var(--warning)" stroke-width="12" stroke-dasharray="0 239" opacity="0.9"/>
+                <circle id="donut-4" cx="50" cy="50" r="38" fill="none" stroke="var(--negative)" stroke-width="12" stroke-dasharray="0 239" opacity="0.9"/>
+                <circle id="donut-5" cx="50" cy="50" r="38" fill="none" stroke="#8b5cf6" stroke-width="12" stroke-dasharray="0 239" opacity="0.9"/>
+              </svg>
+              <div class="donut-center">
+                <div class="donut-total" id="donut-total">--</div>
+                <div class="donut-label">总计</div>
+              </div>
+            </div>
+            <div class="donut-legend" id="donut-legend"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 情感分布 -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+            情感分布
+          </div>
+          <div class="sent-legend">
+            <div class="sent-legend-item" style="--c:var(--positive)">正面</div>
+            <div class="sent-legend-item" style="--c:var(--warning)">中性</div>
+            <div class="sent-legend-item" style="--c:var(--negative)">负面</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="ring-wrap">
+            <div class="ring-chart">
+              <svg class="ring-svg" viewBox="0 0 100 100">
+                <circle id="ring-1" cx="50" cy="50" r="38" fill="none" stroke="var(--positive)" stroke-width="14" stroke-dasharray="0 239" opacity="0.9"/>
+                <circle id="ring-2" cx="50" cy="50" r="38" fill="none" stroke="var(--warning)" stroke-width="14" stroke-dasharray="0 239" opacity="0.9"/>
+                <circle id="ring-3" cx="50" cy="50" r="38" fill="none" stroke="var(--negative)" stroke-width="14" stroke-dasharray="0 239" opacity="0.9"/>
+              </svg>
+              <div class="ring-center">
+                <div class="ring-total" id="ring-total">--</div>
+                <div class="ring-label">总计数</div>
+              </div>
+            </div>
+            <div class="ring-legend" id="ring-legend"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 情绪词分布 -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+            情绪词分布
+          </div>
+          <span style="font-size:11px;color:var(--text-tertiary);">关键词频次</span>
+        </div>
+        <div class="card-body">
+          <div class="emotion-bars" id="emotion-bars"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ROW 3: 7日趋势 + 提及地区 -->
+    <div class="section-label">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/></svg>
+      趋势与地区分布
+    </div>
+    <div class="mid-grid">
+
+      <!-- 7日舆情趋势 -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/></svg>
+            7日舆情趋势
+          </div>
+          <div class="chart-tabs">
+            <span class="chart-tab active" data-filter="all" onclick="switchTrend(this)">全部</span>
+            <span class="chart-tab" data-filter="positive" onclick="switchTrend(this)">正面</span>
+            <span class="chart-tab" data-filter="negative" onclick="switchTrend(this)">负面</span>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="trend-line-wrap" id="weekly-trend"></div>
+          <div style="display:flex;justify-content:center;gap:16px;margin-top:12px;">
+            <div class="sent-legend-item" style="--c:var(--positive)">正面</div>
+            <div class="sent-legend-item" style="--c:var(--warning)">中性</div>
+            <div class="sent-legend-item" style="--c:var(--negative)">负面</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 提及地区分布 -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            提及地区分布
+          </div>
+          <span style="font-size:11px;color:var(--text-tertiary);">TOP地区</span>
+        </div>
+        <div class="card-body">
+          <div class="region-list" id="region-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ROW 4: 发布地区 + TOP作者 -->
+    <div class="section-label">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/></svg>
+      作者与地区分析
+    </div>
+    <div class="bottom-grid">
+
+      <!-- 发布地区 -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            发布地区分布
+          </div>
+          <span style="font-size:11px;color:var(--text-tertiary);">IP属地</span>
+        </div>
+        <div class="card-body">
+          <div class="region-list" id="pub-region-list"></div>
+        </div>
+      </div>
+
+      <!-- TOP作者排行 -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+            TOP作者排行
+          </div>
+          <span style="font-size:11px;color:var(--text-tertiary);">发布频次</span>
+        </div>
+        <div class="card-body">
+          <div class="author-list" id="author-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ROW 5: 最新舆情动态 + 关键词标签 -->
+    <div class="section-label">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+      最新动态与关键词
+    </div>
+    <div class="event-grid">
+
+      <!-- 最新舆情动态 -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            最新舆情动态
+          </div>
+          <a href="list.html" style="font-size:13px;color:var(--accent-light);text-decoration:none;display:flex;align-items:center;gap:4px;">
+            查看全部
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+          </a>
+        </div>
+        <div class="info-list" id="info-list"></div>
+      </div>
+
+      <!-- 关键词标签云 -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+            情绪关键词标签
+          </div>
+          <span style="font-size:11px;color:var(--text-tertiary);">热度排行</span>
+        </div>
+        <div class="card-body">
+          <div class="tag-cloud" id="tag-cloud"></div>
+        </div>
+      </div>
     </div>
   </div>
-  <div class="layout-2col">
-    <div class="panel">
-      <div class="panel-title">🔥 热词排行</div>
-      <div class="kw-cloud" id="kw-cloud"></div>
-    </div>
-    <div class="panel">
-      <div class="panel-title">⚡ 最新舆情</div>
-      <div class="feed" id="feed"></div>
-    </div>
-  </div>
+</div>
 
 <script>
 const API = '/api/yuqing/dashboard';
+let currentTrendFilter = 'all';
+let cachedData = null;
 
+// Theme toggle
+function toggleTheme() {
+  const root = document.documentElement;
+  const current = root.getAttribute('data-theme');
+  const next = current === 'light' ? 'dark' : 'light';
+  root.setAttribute('data-theme', next);
+  localStorage.setItem('theme', next);
+}
+
+function applyTheme() {
+  const saved = localStorage.getItem('theme');
+  if (saved) document.documentElement.setAttribute('data-theme', saved);
+}
+applyTheme();
+
+function updateClock() {
+  document.getElementById('clock').textContent = new Date().toLocaleString('zh-CN', {
+    month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'
+  });
+}
+updateClock();
+setInterval(updateClock, 1000);
+
+// ------ 平台环形图 ------
+function drawDonut(sources) {
+  const total = sources.reduce((s, d) => s + (d.value || 0), 0);
+  document.getElementById('donut-total').textContent = total > 0 ? total.toLocaleString() : '--';
+
+  const colors = ['var(--accent)', 'var(--positive)', 'var(--warning)', 'var(--negative)', '#8b5cf6'];
+  const circumference = 2 * Math.PI * 38;
+
+  let offset = 0;
+  const legendEl = document.getElementById('donut-legend');
+  let legendHtml = '';
+
+  sources.forEach((s, i) => {
+    const val = s.value || 0;
+    const pct = total > 0 ? (val / total * 100).toFixed(1) : 0;
+    const dash = total > 0 ? (val / total * circumference).toFixed(1) : 0;
+    const circle = document.getElementById(`donut-${i+1}`);
+    if (circle) {
+      circle.setAttribute('stroke-dasharray', `${dash} ${circumference}`);
+      circle.setAttribute('stroke-dashoffset', (-offset).toFixed(1));
+      offset += parseFloat(dash);
+    }
+    legendHtml += `<div class="donut-item">
+      <div class="donut-dot" style="background:${colors[i] || 'var(--accent)'};"></div>
+      <span class="donut-name">${s.name || '未知'}</span>
+      <span class="donut-val">${val.toLocaleString()}</span>
+      <span class="donut-pct">${pct}%</span>
+    </div>`;
+  });
+
+  for (let i = sources.length; i < 5; i++) {
+    const c = document.getElementById(`donut-${i+1}`);
+    if (c) c.setAttribute('stroke-dasharray', '0 239');
+  }
+  legendEl.innerHTML = legendHtml;
+}
+
+// ------ 情感环形图 ------
+function drawRing(sentimentSummary) {
+  const pos = sentimentSummary['正面'] || 0;
+  const neu = sentimentSummary['中性'] || 0;
+  const neg = sentimentSummary['负面'] || 0;
+  const total = pos + neu + neg || 1;
+
+  document.getElementById('ring-total').textContent = total.toLocaleString();
+  const circumference = 2 * Math.PI * 38;
+
+  let offset = 0;
+  const legendEl = document.getElementById('ring-legend');
+  let legendHtml = '';
+
+  const segments = [
+    {val: pos, color: 'var(--positive)', label: '正面'},
+    {val: neu, color: 'var(--warning)', label: '中性'},
+    {val: neg, color: 'var(--negative)', label: '负面'},
+  ];
+
+  segments.forEach((seg, i) => {
+    const pct = total > 0 ? (seg.val / total * 100).toFixed(1) : 0;
+    const dash = total > 0 ? (seg.val / total * circumference).toFixed(1) : 0;
+    const circle = document.getElementById(`ring-${i+1}`);
+    if (circle) {
+      circle.setAttribute('stroke-dasharray', `${dash} ${circumference}`);
+      circle.setAttribute('stroke-dashoffset', (-offset).toFixed(1));
+      offset += parseFloat(dash);
+    }
+    legendHtml += `<div class="ring-item">
+      <div class="ring-dot" style="background:${seg.color};"></div>
+      <span class="ring-name">${seg.label}</span>
+      <span class="ring-num">${seg.val} (${pct}%)</span>
+    </div>`;
+  });
+  legendEl.innerHTML = legendHtml;
+}
+
+// ------ 情绪词分布 ------
+const EMOTION_COLORS = ['pos','neg','neu','neu2','neu3','neu4'];
+function drawEmotionBars(emotionDistribution) {
+  const el = document.getElementById('emotion-bars');
+  if (!emotionDistribution || emotionDistribution.length === 0) {
+    el.innerHTML = '<div style="color:var(--text-tertiary);font-size:13px;text-align:center;padding:20px;">暂无情绪词数据</div>';
+    return;
+  }
+  const maxVal = Math.max(...emotionDistribution.map(e => e.value || 0), 1);
+  el.innerHTML = emotionDistribution.map((e, i) => {
+    const pct = ((e.value / maxVal) * 100).toFixed(1);
+    const cls = EMOTION_COLORS[i % EMOTION_COLORS.length];
+    const delay = (i * 0.05).toFixed(2);
+    return `<div class="emotion-row" style="animation:fadeSlideUp 0.4s ${delay}s cubic-bezier(0.16,1,0.3,1) both;">
+      <div class="emotion-label">
+        <span>${e.name || '未知'}</span>
+        <span style="font-size:11px;color:var(--text-tertiary);font-weight:400;">${e.value}条</span>
+      </div>
+      <div class="emotion-track">
+        <div class="emotion-seg ${cls}" data-w="${pct}" style="width:0%"></div>
+      </div>
+    </div>`;
+  }).join('');
+  setTimeout(() => {
+    el.querySelectorAll('.emotion-seg').forEach(b => {
+      b.style.width = b.dataset.w + '%';
+    });
+  }, 100);
+}
+
+// ------ 7日趋势 ------
+function drawWeeklyTrend(weeklyTrend, filter) {
+  const el = document.getElementById('weekly-trend');
+  if (!weeklyTrend || weeklyTrend.length === 0) return;
+  const maxVal = Math.max(...weeklyTrend.map(t => t.total || 1), 1);
+
+  el.innerHTML = weeklyTrend.map((t, i) => {
+    let posH = ((t.positive / maxVal) * 100).toFixed(1);
+    let neuH = ((t.neutral / maxVal) * 100).toFixed(1);
+    let negH = ((t.negative / maxVal) * 100).toFixed(1);
+    if (filter === 'positive') { neuH = 0; negH = 0; }
+    else if (filter === 'negative') { posH = 0; neuH = 0; }
+    return `<div class="trend-line-col" style="animation:fadeSlideUp 0.4s ${i*0.04}s cubic-bezier(0.16,1,0.3,1) both;">
+      <div class="trend-bars">
+        <div class="trend-bar pos" data-h="${posH}" style="height:0%"></div>
+        <div class="trend-bar neu" data-h="${neuH}" style="height:0%"></div>
+        <div class="trend-bar neg" data-h="${negH}" style="height:0%"></div>
+      </div>
+      <div class="trend-lbl">${t.date}</div>
+      <div class="trend-total-lbl">${t.total}</div>
+    </div>`;
+  }).join('');
+  setTimeout(() => {
+    el.querySelectorAll('.trend-bar').forEach(b => {
+      b.style.height = b.dataset.h + '%';
+    });
+  }, 100);
+}
+
+// ------ 地区分布 ------
+function drawRegion(regionData, elId) {
+  const el = document.getElementById(elId);
+  if (!regionData || regionData.length === 0) {
+    el.innerHTML = '<div style="color:var(--text-tertiary);font-size:13px;text-align:center;padding:20px;">暂无数据</div>';
+    return;
+  }
+  const maxCount = Math.max(...regionData.map(r => r.value || 0), 1);
+  el.innerHTML = regionData.map((r, i) => {
+    const pct = ((r.value / maxCount) * 100).toFixed(0);
+    return `<div class="region-item" style="animation:fadeSlideUp 0.4s ${i*0.05}s cubic-bezier(0.16,1,0.3,1) both;">
+      <div class="region-name" title="${r.name}">${r.name || '未知'}</div>
+      <div class="region-track"><div class="region-fill" data-w="${pct}" style="width:0%"></div></div>
+      <div class="region-val">${(r.value || 0).toLocaleString()}</div>
+    </div>`;
+  }).join('');
+  setTimeout(() => {
+    el.querySelectorAll('.region-fill').forEach(b => {
+      b.style.width = b.dataset.w + '%';
+    });
+  }, 100);
+}
+
+// ------ TOP作者排行 ------
+function drawTopAuthors(topAuthors) {
+  const el = document.getElementById('author-list');
+  if (!topAuthors || topAuthors.length === 0) {
+    el.innerHTML = '<div style="color:var(--text-tertiary);font-size:13px;text-align:center;padding:20px;">暂无数据</div>';
+    return;
+  }
+  const maxVal = Math.max(...topAuthors.map(a => a.value || 0), 1);
+  el.innerHTML = topAuthors.map((a, i) => {
+    const rankClass = i===0?'r1':i===1?'r2':i===2?'r3':'rn';
+    const pct = ((a.value / maxVal) * 100).toFixed(0);
+    return `<div class="author-item" style="animation:fadeSlideUp 0.4s ${i*0.05}s cubic-bezier(0.16,1,0.3,1) both;">
+      <div class="author-rank ${rankClass}">${i+1}</div>
+      <div class="author-name" title="${a.name}">${a.name || '匿名'}</div>
+      <div class="author-track"><div class="author-fill" data-w="${pct}" style="width:0%"></div></div>
+      <div class="author-count">${a.value || 0}</div>
+    </div>`;
+  }).join('');
+  setTimeout(() => {
+    el.querySelectorAll('.author-fill').forEach(b => {
+      b.style.width = b.dataset.w + '%';
+    });
+  }, 100);
+}
+
+// ------ 关键词标签云 ------
+function drawTagCloud(keywordTags) {
+  const el = document.getElementById('tag-cloud');
+  if (!keywordTags || keywordTags.length === 0) {
+    el.innerHTML = '<div style="color:var(--text-tertiary);font-size:13px;text-align:center;padding:20px;">暂无数据</div>';
+    return;
+  }
+  const maxHeat = Math.max(...keywordTags.map(t => t.heat || 0), 1);
+  const colors = [
+    {bg:'rgba(59,130,246,0.1)', border:'rgba(59,130,246,0.2)', text:'var(--accent-light)'},
+    {bg:'rgba(34,197,94,0.1)', border:'rgba(34,197,94,0.2)', text:'var(--positive)'},
+    {bg:'rgba(245,158,11,0.1)', border:'rgba(245,158,11,0.2)', text:'var(--warning)'},
+    {bg:'rgba(239,68,68,0.1)', border:'rgba(239,68,68,0.2)', text:'var(--negative)'},
+    {bg:'rgba(139,92,246,0.1)', border:'rgba(139,92,246,0.2)', text:'#a78bfa'},
+    {bg:'rgba(6,182,212,0.1)', border:'rgba(6,182,212,0.2)', text:'#22d3ee'},
+  ];
+
+  el.innerHTML = keywordTags.map((t, i) => {
+    const heatLevel = (t.heat || 0) / maxHeat;
+    const sizeClass = heatLevel > 0.7 ? 'large' : heatLevel > 0.3 ? 'medium' : 'small';
+    const c = colors[i % colors.length];
+    const delay = (i * 0.04).toFixed(2);
+    return `<div class="tag-item ${sizeClass}" style="background:${c.bg};border-color:${c.border};color:${c.text};animation-delay:${delay}s;">
+      ${t.word || t.name || '未知'}
+      <span class="tag-dot" style="background:${c.text};opacity:0.7;"></span>
+    </div>`;
+  }).join('');
+}
+
+// ------ 最新舆情动态 ------
+function drawLatestItems(items) {
+  const el = document.getElementById('info-list');
+  if (!items || items.length === 0) {
+    el.innerHTML = '<div style="color:var(--text-tertiary);font-size:13px;text-align:center;padding:40px;">暂无数据</div>';
+    return;
+  }
+  el.innerHTML = items.map((item, i) => {
+    const sent = item.sentiment || '中性';
+    const sentClass = sent==='正面'?'sent-green':sent==='负面'?'sent-red':'sent-yellow';
+    const date = item.publish_time ? new Date(item.publish_time).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}) : '';
+    const emotion = item.emotion_word && item.emotion_word !== '暂无' ? item.emotion_word : null;
+    return `<div class="info-item" onclick="location.href='detail.html?id=${item.id}'" style="animation-delay:${i*0.05}s;">
+      <div class="info-header">
+        <span class="info-source">${item.source||item.platform_type||'未知'}</span>
+        ${date ? `<span class="info-time">${date}</span>` : ''}
+      </div>
+      <div class="info-title">${item.title || '--'}</div>
+      <div class="info-footer">
+        ${item.author ? `<span class="info-kw">${item.author}</span>` : ''}
+        ${emotion ? `<span class="info-kw" style="color:var(--accent-light);border-color:rgba(59,130,246,0.15);">${emotion}</span>` : ''}
+        <span class="info-sent ${sentClass}">${sent}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ------ 过滤切换 ------
+function switchTrend(el) {
+  el.parentElement.querySelectorAll('.chart-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  currentTrendFilter = el.dataset.filter;
+  if (cachedData) drawWeeklyTrend(cachedData.weekly_trend, currentTrendFilter);
+}
+
+// ------ 主加载 ------
 async function loadDashboard() {
-  const el = document.getElementById('total-today');
-  if (el) el.textContent = '加载中...';
-  
   try {
     const resp = await fetch(API);
     const json = await resp.json();
-    const d = json.data;
+    const d = json.data || {};
+    cachedData = d;
 
-    document.getElementById('total-today').textContent = d.total_today?.toLocaleString() ?? '--';
-    document.getElementById('total-week').textContent = d.total_week?.toLocaleString() ?? '--';
-    document.getElementById('negative-today').textContent = d.negative_today ?? '--';
-    document.getElementById('negative-ratio').textContent = '占比 ' + ((d.negative_ratio || 0) * 100).toFixed(1) + '%';
-    document.getElementById('avg-heat').textContent = (d.avg_heat || 0).toLocaleString();
+    // 统计数据
+    document.getElementById('s-total').textContent = (d.total_all || 0).toLocaleString();
+    document.getElementById('s-today').textContent = (d.total_today || 0).toLocaleString();
+    document.getElementById('s-neg').textContent = (d.negative_all || 0).toLocaleString();
+    document.getElementById('s-neg-ratio').textContent = ((d.negative_ratio || 0) * 100).toFixed(1) + '%';
+    document.getElementById('s-pos').textContent = (d.positive_all || 0).toLocaleString();
 
-    // Trend chart
-    const trendEl = document.getElementById('trend-chart');
-    if (trendEl) {
-      const maxVal = Math.max(...(d.trend || []).map(t => t.positive + t.neutral + t.negative));
-      trendEl.innerHTML = (d.trend || []).map(t => {
-        const total = t.positive + t.neutral + t.negative;
-        const pPct = maxVal > 0 ? (t.positive / maxVal * 100).toFixed(1) : 0;
-        const nPct = maxVal > 0 ? (t.neutral / maxVal * 100).toFixed(1) : 0;
-        const ngPct = maxVal > 0 ? (t.negative / maxVal * 100).toFixed(1) : 0;
-        return `<div class="bar-row">
-          <span class="bar-label">${t.hour}</span>
-          <div class="bar-track" style="display:flex;">
-            <div class="bar-fill bar-positive" style="width:${pPct}%"></div>
-            <div class="bar-fill bar-neutral" style="width:${nPct}%"></div>
-            <div class="bar-fill bar-negative" style="width:${ngPct}%"></div>
-          </div>
-        </div>`;
-      }).join('');
-    }
+    const sources = d.source_distribution || [];
+    document.getElementById('s-platforms').textContent = (sources.length || '--').toString();
+    document.getElementById('last-update').textContent = new Date().toLocaleTimeString('zh-CN');
 
-    // Source list
-    const srcEl = document.getElementById('source-list');
-    if (srcEl && d.source_distribution) {
-      const max = Math.max(...d.source_distribution.map(s => s.value));
-      srcEl.innerHTML = d.source_distribution.map(s => {
-        const pct = max > 0 ? (s.value / max * 100).toFixed(0) : 0;
-        return `<div class="source-item">
-          <span class="name">${s.name}</span>
-          <div style="flex:1;margin:0 12px;height:4px;background:#2f3d52;border-radius:2px;">
-            <div style="width:${pct}%;height:100%;background:#38bdf8;border-radius:2px;"></div>
-          </div>
-          <span class="count">${s.value}</span>
-        </div>`;
-      }).join('');
-    }
+    // 平台来源环形图
+    drawDonut(sources);
 
-    // Keywords
-    const kwEl = document.getElementById('kw-cloud');
-    if (kwEl && d.hot_keywords) {
-      const max = Math.max(...d.hot_keywords.map(k => k.heat));
-      kwEl.innerHTML = d.hot_keywords.map(k => {
-        const size = 12 + (k.heat / max * 16);
-        const opacity = 0.5 + (k.heat / max * 0.5);
-        return `<span class="kw-tag" style="font-size:${size}px;opacity:${opacity};background:#38bdf820;color:#38bdf8;cursor:pointer;" onclick="location.href='list.html?kw=${encodeURIComponent(k.word)}'">${k.word}</span>`;
-      }).join('');
-    }
+    // 情感分布环形图
+    const ss = d.sentiment_summary || { "正面": d.positive_all || 0, "中性": d.neutral_all || 0, "负面": d.negative_all || 0 };
+    drawRing(ss);
 
-    // Feed
-    const feedEl = document.getElementById('feed');
-    if (feedEl && d.latest_items) {
-      feedEl.innerHTML = d.latest_items.map(item => `
-        <div class="feed-item" onclick="location.href='detail.html?id=${item.id}'">
-          <div class="title">${item.title}</div>
-          <div class="meta">
-            <span>${item.source}</span>
-            <span>热度 ${item.heat.toLocaleString()}</span>
-            <span class="sentiment-badge sentiment-${item.sentiment}">${item.sentiment === 'positive' ? '正面' : item.sentiment === 'negative' ? '负面' : '中性'}</span>
-          </div>
-        </div>`).join('');
-    }
+    // 情绪词分布
+    drawEmotionBars(d.emotion_distribution || []);
+
+    // 7日趋势
+    drawWeeklyTrend(d.weekly_trend || [], currentTrendFilter);
+
+    // 提及地区分布
+    drawRegion(d.region_distribution || [], 'region-list');
+
+    // 发布地区分布
+    drawRegion(d.publish_region || [], 'pub-region-list');
+
+    // TOP作者
+    drawTopAuthors(d.top_authors || []);
+
+    // 关键词标签云
+    drawTagCloud(d.keyword_tags || []);
+
+    // 最新舆情
+    drawLatestItems(d.latest_items || []);
+
   } catch(e) {
-    console.error(e);
+    console.error('Dashboard load error:', e);
   }
 }
 
 loadDashboard();
-setInterval(loadDashboard, 30000);
+setInterval(loadDashboard, 60000);
 </script>
 </body>
 </html>

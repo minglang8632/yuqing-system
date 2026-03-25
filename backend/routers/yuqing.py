@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Query
 from typing import Optional, List
 from config import get_client
+from services.mysql_client import get_negative_items
 
 router = APIRouter(prefix="/api/yuqing", tags=["舆情"])
 
@@ -33,3 +34,10 @@ def get_yuqing_detail(item_id: str):
 @router.get("/dashboard")
 def dashboard():
     return get_client().get_dashboard_summary()
+
+@router.get("/negative")
+def negative_items(
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
+):
+    return get_negative_items(page=page, page_size=page_size)

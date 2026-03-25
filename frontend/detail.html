@@ -3,62 +3,124 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>舆情详情 - 舆情管理系统 v2</title>
+  <title>舆情详情 - 政务舆情监测平台</title>
+  <link rel="stylesheet" href="styles.css">
+  <script>(function(){var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);if(!localStorage.getItem('auth_token')&&!document.cookie.match(/auth_token=/)){window.location.href='/login.html';} })();</script>
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; background: #0a0e17; color: #e7e9ea; min-height: 100vh; }
-    .nav { background: #1a2332; border-bottom: 1px solid #2f3d52; padding: 0 40px; display: flex; align-items: center; height: 60px; gap: 8px; }
-    .nav-brand { font-size: 20px; font-weight: 700; color: #38bdf8; margin-right: 40px; }
-    .nav a { color: #8899a6; text-decoration: none; padding: 0 16px; height: 60px; line-height: 60px; font-size: 15px; }
-    .nav a:hover, .nav a.active { color: #fff; border-bottom: 2px solid #38bdf8; }
-    .page { padding: 24px 40px; max-width: 1200px; }
-    .back { color: #38bdf8; text-decoration: none; font-size: 13px; margin-bottom: 16px; display: inline-block; }
-    .back:hover { text-decoration: underline; }
-    .detail-grid { display: grid; grid-template-columns: 1fr 320px; gap: 20px; }
-    .card { background: #1a2332; border: 1px solid #2f3d52; border-radius: 12px; padding: 24px; margin-bottom: 16px; }
-    .card-title { color: #8899a6; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; }
-    .main-title { color: #fff; font-size: 20px; line-height: 1.5; margin-bottom: 16px; }
-    .content { color: #c9d1d9; font-size: 14px; line-height: 1.8; }
-    .meta-row { display: flex; gap: 24px; flex-wrap: wrap; margin-bottom: 16px; font-size: 13px; color: #8899a6; }
-    .meta-item { display: flex; align-items: center; gap: 6px; }
-    .keywords { display: flex; flex-wrap: wrap; gap: 6px; }
-    .kw { background: #38bdf820; color: #38bdf8; padding: 3px 10px; border-radius: 4px; font-size: 12px; }
-    .sentiment-box { display: flex; align-items: center; gap: 16px; margin-top: 16px; padding-top: 16px; border-top: 1px solid #2f3d52; }
-    .sentiment-label { font-size: 13px; color: #8899a6; }
-    .sentiment-bar { flex: 1; height: 8px; background: #2f3d52; border-radius: 4px; overflow: hidden; }
-    .sentiment-fill { height: 100%; border-radius: 4px; }
-    .sentiment-score { font-size: 20px; font-weight: 700; }
-    .score-positive { color: #4ade80; }
-    .score-negative { color: #f87171; }
-    .score-neutral { color: #fbbf24; }
-    .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 16px; }
-    .stat-item { background: #151d2b; border-radius: 8px; padding: 12px; text-align: center; }
-    .stat-item .v { font-size: 22px; font-weight: 700; color: #38bdf8; }
-    .stat-item .l { font-size: 11px; color: #4a5568; margin-top: 4px; }
-    .spread-item { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #1e2a3a; font-size: 13px; }
-    .spread-item:last-child { border-bottom: none; }
-    .spread-item .v { color: #38bdf8; font-weight: 600; }
-    .chart-placeholder { height: 120px; display: flex; align-items: flex-end; gap: 4px; }
-    .chart-bar { flex: 1; border-radius: 3px 3px 0 0; min-width: 8px; }
-    .loading { text-align: center; padding: 80px; color: #4a5568; }
-    @media (max-width: 800px) { .detail-grid { grid-template-columns: 1fr; } }
+    .detail-grid { display: grid; grid-template-columns: 1fr 320px; gap: 24px; }
+    .meta-row { display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 20px; }
+    .meta-item { font-size: 14px; color: var(--text-secondary); display: flex; align-items: center; gap: 6px; }
+    .article-content { font-size: 15px; color: var(--text-secondary); line-height: 2; margin-bottom: 28px; }
+    .kw-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .kw-chip { background: rgba(59,130,246,0.1); color: var(--accent-light); padding: 3px 12px; border-radius: 5px; font-size: 12px; font-weight: 500; border: 1px solid rgba(59,130,246,0.12); }
+    .sentiment-section { margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--border); }
+    .sentiment-row { display: flex; align-items: center; gap: 14px; }
+    .sentiment-lbl { font-size: 14px; color: var(--text-secondary); flex-shrink: 0; }
+    .sentiment-track { flex: 1; height: 8px; background: var(--surface-2); border-radius: 4px; overflow: hidden; border: 1px solid var(--border); }
+    .sentiment-fill { height: 100%; border-radius: 4px; transition: width 0.8s cubic-bezier(0.16,1,0.3,1); }
+    .sentiment-score { font-size: 20px; font-weight: 700; flex-shrink: 0; width: 60px; text-align: right; }
+    /* Sidebar */
+    .info-row { display: flex; justify-content: space-between; align-items: center; padding: 13px 0; border-bottom: 1px solid var(--border-subtle); font-size: 14px; }
+    .info-row:last-child { border-bottom: none; }
+    .info-key { color: var(--text-secondary); }
+    .info-val { font-weight: 500; color: var(--text-primary); }
+    .info-val.accent { color: var(--accent-light); }
+    /* Spread chart mini */
+    .spread-chart { display: flex; align-items: flex-end; gap: 3px; height: 80px; margin-top: 16px; }
+    .spread-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; height: 100%; justify-content: flex-end; }
+    .spread-bar { width: 100%; min-height: 4px; border-radius: 2px 2px 0 0; }
+    .spread-lbl { font-size: 10px; color: var(--text-tertiary); }
+    /* Big stats row */
+    .big-stats { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; }
+    .big-stat {
+      background: var(--surface-2); border-radius: 10px;
+      padding: 16px; text-align: center;
+      border: 1px solid var(--border);
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .big-stat:hover { border-color: var(--glass-border); box-shadow: var(--shadow-glow); }
+    .big-stat-num { font-size: 22px; font-weight: 700; color: var(--accent-light); letter-spacing: -0.5px; }
+    .big-stat-lbl { font-size: 11px; color: var(--text-tertiary); margin-top: 4px; }
+    /* Content animation */
+    .detail-main > * { animation: fadeSlideUp 0.5s cubic-bezier(0.16,1,0.3,1) both; }
+    .detail-main > *:nth-child(1) { animation-delay: 0.05s; }
+    .detail-main > *:nth-child(2) { animation-delay: 0.1s; }
+    .detail-main > *:nth-child(3) { animation-delay: 0.15s; }
+    .detail-sidebar > * { animation: fadeSlideUp 0.5s cubic-bezier(0.16,1,0.3,1) both; }
+    .detail-sidebar > *:nth-child(1) { animation-delay: 0.1s; }
+    .detail-sidebar > *:nth-child(2) { animation-delay: 0.15s; }
+    @media (max-width: 900px) { .detail-grid { grid-template-columns: 1fr; } .big-stats { grid-template-columns: repeat(2,1fr); } }
+    @media (max-width: 600px) { .big-stats { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
-  <nav class="nav">
-    <span class="nav-brand">🛡️ 舆情系统 v2</span>
-    <a href="index.html">首页</a>
-    <a href="dashboard.html">监测大屏</a>
-    <a href="list.html" class="active">舆情列表</a>
-    <a href="stats.html">统计报表</a>
-    <a href="alerts.html">预警配置</a>
+<div class="bg-mesh"></div>
+<div class="bg-grid"></div>
+<div class="page-shell">
+
+  <!-- Top Navbar -->
+  <nav class="top-nav">
+    <div class="top-nav-brand">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+      </svg>
+      政务舆情监测平台 <span>· 建外街道</span>
+    </div>
+    <div class="top-nav-links">
+      <a href="index.html" class="top-nav-link">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
+        首页
+      </a>
+      <a href="dashboard.html" class="top-nav-link">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        监测大屏
+      </a>
+      <a href="list.html" class="top-nav-link active">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        舆情列表
+      </a>
+      <a href="stats.html" class="top-nav-link">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        统计报表
+      </a>
+      <a href="alerts.html" class="top-nav-link">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+        预警配置
+      </a>
+    </div>
+    <div class="top-nav-right">
+
+      <div class="top-nav-badge"><span class="pulse-dot"></span>实时数据</div>
+      <button class="theme-toggle" id="theme-toggle" title="切换主题" onclick="toggleTheme()">
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+      </button>
+    </div>
   </nav>
-  <div class="page">
-    <a class="back" href="list.html">← 返回列表</a>
+
+  <!-- Page Content -->
+  <div class="page-content">
+    <div class="page-hd">
+      <div class="page-hd-left">
+        <div class="page-hd-title">舆情详情</div>
+      </div>
+      <div class="page-hd-right">
+        <a href="list.html" class="btn btn-ghost" style="font-size:14px;display:flex;align-items:center;gap:6px;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+          返回列表
+        </a>
+      </div>
+    </div>
+
     <div id="content">
-      <div class="loading">加载中...</div>
+      <div style="text-align:center;padding:80px;">
+        <div class="skeleton" style="height:24px;width:70%;margin:0 auto 16px;border-radius:6px;"></div>
+        <div class="skeleton" style="height:16px;width:50%;margin:0 auto;border-radius:4px;"></div>
+      </div>
     </div>
   </div>
+
+</div>
 
 <script>
 const params = new URLSearchParams(location.search);
@@ -69,84 +131,155 @@ async function loadDetail() {
     const resp = await fetch(`/api/yuqing/detail/${itemId}`);
     const json = await resp.json();
     const d = json.data;
-    if (!d) { document.getElementById('content').innerHTML = '<div class="loading">未找到数据</div>'; return; }
+    if (!d) { document.getElementById('content').innerHTML = '<div class="empty">未找到数据</div>'; return; }
 
-    const sentimentColor = d.sentiment === 'positive' ? '#4ade80' : d.sentiment === 'negative' ? '#f87171' : '#fbbf24';
-    const sentimentLabel = d.sentiment === 'positive' ? '正面' : d.sentiment === 'negative' ? '负面' : '中性';
+    const sent = d.sentiment || '中性';
+    const sentLabel = sent;
+    const sentScore = sent==='正面'?'80':sent==='负面'?'30':'55';
+    const sentColor = sent==='正面'?'var(--positive)':sent==='负面'?'var(--negative)':'var(--warning)';
+    const sentBadge = sent==='正面'?'badge-positive':sent==='负面'?'badge-negative':'badge-neutral';
+    const date = d.publish_time ? new Date(d.publish_time).toLocaleString('zh-CN') : '--';
 
     let spreadHtml = '';
     if (d.spread_analysis) {
       const sa = d.spread_analysis;
+      const maxChart = Math.max(...(sa.情感演变||[]).map(e=>Math.abs(e.score)), 0.01);
       spreadHtml = `
-        <div class="card">
-          <div class="card-title">📊 传播分析</div>
-          <div class="stats-row">
-            <div class="stat-item"><div class="v">${(sa.total_reads||0).toLocaleString()}</div><div class="l">阅读</div></div>
-            <div class="stat-item"><div class="v">${(sa.total_comments||0).toLocaleString()}</div><div class="l">评论</div></div>
-            <div class="stat-item"><div class="v">${(sa.total_likes||0).toLocaleString()}</div><div class="l">点赞</div></div>
-            <div class="stat-item"><div class="v">${(sa.total_shares||0).toLocaleString()}</div><div class="l">转发</div></div>
+        <div class="card" style="margin-top:24px;animation:fadeSlideUp 0.5s 0.2s cubic-bezier(0.16,1,0.3,1) both;">
+          <div class="card-header">
+            <div class="card-title">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+              传播分析
+            </div>
           </div>
-          ${sa.情感演变 ? `<div style="margin-top:16px;">
-            <div style="font-size:12px;color:#8899a6;margin-bottom:8px;">情感演变趋势（每3小时）</div>
-            <div class="chart-placeholder">${sa.情感演变.map(e => {
-              const h = (e.score * 100).toFixed(0);
-              return `<div class="chart-bar" style="height:${h}%;background:${sentimentColor}40;" title="${e.time}: ${e.score}"></div>`;
-            }).join('')}</div>
-          </div>` : ''}
-          ${sa.关键传播节点 ? `<div style="margin-top:16px;">
-            <div style="font-size:12px;color:#8899a6;margin-bottom:8px;">关键传播节点</div>
-            ${sa.关键传播节点.map(n => `<div class="spread-item"><span>${n.name}</span><span class="v">${n.followers}万粉丝</span></div>`).join('')}
-          </div>` : ''}
+          <div class="card-body">
+            <div class="big-stats">
+              <div class="big-stat">
+                <div class="big-stat-num">${(sa.total_reads||0).toLocaleString()}</div>
+                <div class="big-stat-lbl">阅读</div>
+              </div>
+              <div class="big-stat">
+                <div class="big-stat-num">${(sa.total_comments||0).toLocaleString()}</div>
+                <div class="big-stat-lbl">评论</div>
+              </div>
+              <div class="big-stat">
+                <div class="big-stat-num">${(sa.total_likes||0).toLocaleString()}</div>
+                <div class="big-stat-lbl">点赞</div>
+              </div>
+              <div class="big-stat">
+                <div class="big-stat-num">${(sa.total_shares||0).toLocaleString()}</div>
+                <div class="big-stat-lbl">转发</div>
+              </div>
+            </div>
+            ${(sa.情感演变||[]).length>0?`
+            <div style="margin-top:24px;">
+              <div style="font-size:12px;color:var(--text-tertiary);margin-bottom:12px;display:flex;align-items:center;gap:6px;">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                情感演变趋势
+              </div>
+              <div class="spread-chart">${sa.情感演变.map(e=>{
+                const h = Math.max((Math.abs(e.score)/maxChart*100).toFixed(0),4);
+                return `<div class="spread-col">
+                  <div class="spread-bar" style="height:${h}%;background:${sentColor};opacity:0.6;"></div>
+                  <div class="spread-lbl">${e.time}</div>
+                </div>`;
+              }).join('')}</div>
+            </div>`:''}
+          </div>
         </div>`;
     }
 
     document.getElementById('content').innerHTML = `
       <div class="detail-grid">
-        <div>
-          <div class="card">
-            <div class="main-title">${d.title}</div>
-            <div class="content">${d.content}</div>
+        <!-- Main -->
+        <div class="detail-main">
+          <div class="card" style="padding:32px;">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:20px;">
+              <span class="badge ${sentBadge}" style="font-size:13px;padding:4px 14px;">${sentLabel}</span>
+              ${d.emotion_word&&d.emotion_word!=='暂无'&&d.emotion_word!==''?`<span class="kw-chip">${d.emotion_word}</span>`:''}
+              ${d.platform_type?`<span class="badge badge-neutral" style="font-size:12px;padding:3px 10px;">${d.platform_type}</span>`:''}
+            </div>
+            <h1 style="font-size:22px;font-weight:700;color:var(--text-primary);line-height:1.4;margin-bottom:24px;letter-spacing:-0.3px;">${d.title}</h1>
+            <div class="article-content">${d.content}</div>
             <div class="meta-row">
-              <span class="meta-item">📍 ${d.source}</span>
-              <span class="meta-item">👤 ${d.author}</span>
-              <span class="meta-item">🕐 ${new Date(d.publish_time).toLocaleString('zh-CN')}</span>
-              <span class="meta-item">🔗 <a href="${d.url}" target="_blank" style="color:#38bdf8;">查看原文</a></span>
+              <span class="meta-item">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
+                ${d.source||'--'}
+              </span>
+              <span class="meta-item">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                ${d.author||'--'}
+              </span>
+              <span class="meta-item">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                ${date}
+              </span>
+              ${d.url?`<span class="meta-item"><a href="${d.url}" target="_blank" style="color:var(--accent-light);display:flex;align-items:center;gap:4px;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                查看原文
+              </a></span>`:''}
             </div>
-            <div class="keywords">
-              ${(d.keywords||[]).map(k => `<span class="kw">${k}</span>`).join('')}
-            </div>
-            <div class="sentiment-box">
-              <span class="sentiment-label">情感倾向</span>
-              <div class="sentiment-bar"><div class="sentiment-fill" style="width:${(d.sentiment_score*100).toFixed(0)}%;background:${sentimentColor};"></div></div>
-              <span class="sentiment-score ${sentimentLabel === '正面' ? 'score-positive' : sentimentLabel === '负面' ? 'score-negative' : 'score-neutral'}">${sentimentLabel} ${(d.sentiment_score*100).toFixed(0)}%</span>
+            <div class="sentiment-section">
+              <div class="sentiment-row">
+                <span class="sentiment-lbl">情感倾向</span>
+                <div class="sentiment-track"><div class="sentiment-fill" id="sent-fill" style="width:0%;background:${sentColor};" data-width="${sentScore}"></div></div>
+                <span class="sentiment-score" style="color:${sentColor};">${sentScore}%</span>
+              </div>
             </div>
           </div>
           ${spreadHtml}
         </div>
-        <div>
-          <div class="card">
-            <div class="card-title">🔥 互动数据</div>
-            <div class="spread-item"><span>热度指数</span><span class="v">${(d.heat||0).toLocaleString()}</span></div>
-            <div class="spread-item"><span>评论数</span><span class="v">${(d.comments||0).toLocaleString()}</span></div>
-            <div class="spread-item"><span>点赞数</span><span class="v">${(d.likes||0).toLocaleString()}</span></div>
-            <div class="spread-item"><span>转发数</span><span class="v">${(d.shares||0).toLocaleString()}</span></div>
-            <div class="spread-item"><span>影响力得分</span><span class="v">${(d.influence_score||0).toFixed(1)}</span></div>
+        <!-- Sidebar -->
+        <div class="detail-sidebar">
+          <div class="card" style="padding:24px;margin-bottom:20px;">
+            <div class="card-title" style="margin-bottom:16px;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+              作者信息
+            </div>
+            <div class="info-row"><span class="info-key">粉丝数</span><span class="info-val">${(d.followers||0).toLocaleString()}</span></div>
+            <div class="info-row"><span class="info-key">IP属地</span><span class="info-val">${d.ip_location||'未知'}</span></div>
+            <div class="info-row"><span class="info-key">情绪词</span><span class="info-val">${d.emotion_word||'暂无'}</span></div>
+            <div class="info-row"><span class="info-key">原作者</span><span class="info-val">${d.original_author||'--'}</span></div>
           </div>
-          <div class="card">
-            <div class="card-title">🏷️ 基本信息</div>
-            <div class="spread-item"><span>舆情ID</span><span style="color:#8899a6;font-size:12px;">${d.id}</span></div>
-            <div class="spread-item"><span>来源平台</span><span class="v">${d.source}</span></div>
-            <div class="spread-item"><span>发布时间</span><span class="v">${new Date(d.publish_time).toLocaleDateString('zh-CN')}</span></div>
-            <div class="spread-item"><span>所属集群</span><span class="v">#${d.cluster_id || 0}</span></div>
+          <div class="card" style="padding:24px;">
+            <div class="card-title" style="margin-bottom:16px;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              基本信息
+            </div>
+            <div class="info-row"><span class="info-key">舆情ID</span><span class="info-val" style="font-size:12px;word-break:break-all;">${d.id}</span></div>
+            <div class="info-row"><span class="info-key">来源平台</span><span class="info-val">${d.source||'--'}</span></div>
+            <div class="info-row"><span class="info-key">平台类型</span><span class="info-val">${d.platform_type||'--'}</span></div>
+            <div class="info-row"><span class="info-key">发布时间</span><span class="info-val">${d.publish_time?new Date(d.publish_time).toLocaleDateString('zh-CN'):'--'}</span></div>
+            <div class="info-row"><span class="info-key">发布地区</span><span class="info-val">${d.publish_region||'未知'}</span></div>
+            <div class="info-row"><span class="info-key">提及地区</span><span class="info-val" style="font-size:12px;">${d.mention_region||'暂无'}</span></div>
           </div>
         </div>
       </div>`;
+
+    // Animate sentiment bar
+    setTimeout(() => {
+      const fill = document.getElementById('sent-fill');
+      if (fill) fill.style.width = fill.dataset.width + '%';
+    }, 300);
   } catch(e) {
-    document.getElementById('content').innerHTML = '<div class="loading">加载失败: ' + e.message + '</div>';
+    document.getElementById('content').innerHTML = `<div style="text-align:center;padding:60px;color:var(--negative);font-size:15px;">加载失败: ${e.message}</div>`;
   }
 }
 
 loadDetail();
+
+function toggleTheme() {
+  const root = document.documentElement;
+  const current = root.getAttribute('data-theme');
+  const next = current === 'light' ? 'dark' : 'light';
+  root.setAttribute('data-theme', next);
+  localStorage.setItem('theme', next);
+}
+function applyTheme() {
+  const saved = localStorage.getItem('theme');
+  if (saved) document.documentElement.setAttribute('data-theme', saved);
+}
+applyTheme();
 </script>
 </body>
 </html>

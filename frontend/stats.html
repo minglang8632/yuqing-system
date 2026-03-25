@@ -3,103 +3,233 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>统计报表 - 舆情管理系统 v2</title>
+  <title>统计报表 - 政务舆情监测平台</title>
+  <link rel="stylesheet" href="styles.css">
+  <script>(function(){var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);if(!localStorage.getItem('auth_token')&&!document.cookie.match(/auth_token=/)){window.location.href='/login.html';} })();</script>
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; background: #0a0e17; color: #e7e9ea; min-height: 100vh; }
-    .nav { background: #1a2332; border-bottom: 1px solid #2f3d52; padding: 0 40px; display: flex; align-items: center; height: 60px; gap: 8px; }
-    .nav-brand { font-size: 20px; font-weight: 700; color: #38bdf8; margin-right: 40px; }
-    .nav a { color: #8899a6; text-decoration: none; padding: 0 16px; height: 60px; line-height: 60px; font-size: 15px; }
-    .nav a:hover, .nav a.active { color: #fff; border-bottom: 2px solid #38bdf8; }
-    .page { padding: 24px 40px; }
-    .page h1 { font-size: 22px; color: #fff; margin-bottom: 20px; }
-    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
-    .stat-card { background: #1a2332; border: 1px solid #2f3d52; border-radius: 12px; padding: 20px; text-align: center; }
-    .stat-card .v { font-size: 28px; font-weight: 700; margin-bottom: 4px; }
-    .stat-card .l { font-size: 12px; color: #8899a6; }
-    .c-positive { color: #4ade80; }
-    .c-neutral { color: #fbbf24; }
-    .c-negative { color: #f87171; }
-    .layout-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-    .card { background: #1a2332; border: 1px solid #2f3d52; border-radius: 12px; padding: 20px; }
-    .card-title { color: #8899a6; font-size: 13px; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid #2f3d52; text-transform: uppercase; letter-spacing: 1px; }
-    .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
-    .bar-label { width: 80px; font-size: 13px; color: #8899a6; }
-    .bar-track { flex: 1; height: 20px; background: #2f3d52; border-radius: 4px; overflow: hidden; }
-    .bar-fill { height: 100%; border-radius: 4px; transition: width 0.5s; }
-    .bar-value { width: 50px; font-size: 13px; color: #38bdf8; font-weight: 600; text-align: right; }
-    .table { width: 100%; border-collapse: collapse; }
-    .table th { color: #8899a6; font-size: 11px; text-align: left; padding: 8px 12px; border-bottom: 1px solid #2f3d52; }
-    .table td { padding: 10px 12px; border-bottom: 1px solid #1e2a3a; font-size: 13px; }
-    .table tr:hover td { background: #151d2b; }
-    .table .num { color: #38bdf8; font-weight: 600; }
-    .trend-chart { display: flex; align-items: flex-end; gap: 8px; height: 160px; padding-bottom: 4px; }
+    /* Summary row */
+    .summary-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; margin-bottom: 24px; }
+    .sum-item {
+      background: var(--glass-bg);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      text-align: center;
+      box-shadow: var(--shadow-card);
+      transition: transform 0.2s, box-shadow 0.2s;
+      position: relative; overflow: hidden;
+      animation: fadeSlideUp 0.5s cubic-bezier(0.16,1,0.3,1) both;
+    }
+    .sum-item::before {
+      content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+      background: linear-gradient(180deg, var(--accent), transparent);
+    }
+    .sum-item:nth-child(1) { animation-delay: 0.1s; }
+    .sum-item:nth-child(2) { animation-delay: 0.15s; }
+    .sum-item:nth-child(3) { animation-delay: 0.2s; }
+    .sum-item:nth-child(4) { animation-delay: 0.25s; }
+    .sum-item:hover { transform: translateY(-2px); box-shadow: var(--shadow-glow); }
+    .sum-n { font-size: 34px; font-weight: 700; letter-spacing: -1px; line-height: 1; }
+    .sum-l { font-size: 13px; color: var(--text-tertiary); margin-top: 8px; }
+    /* Trend chart */
+    .trend-chart { display: flex; align-items: flex-end; gap: 5px; height: 140px; padding: 8px 4px 0; }
     .trend-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; }
-    .trend-bar { width: 100%; border-radius: 4px 4px 0 0; min-height: 4px; }
-    .trend-lbl { font-size: 10px; color: #4a5568; margin-top: 4px; }
-    .loading { text-align: center; padding: 60px; color: #4a5568; }
+    .trend-wrap { display: flex; align-items: flex-end; gap: 2px; flex: 1; width: 100%; }
+    .trend-pos { flex:1; border-radius: 3px 3px 0 0; min-height: 4px; }
+    .trend-neg { flex:1; border-radius: 0; min-height: 4px; }
+    .trend-lbl { font-size: 10px; color: var(--text-tertiary); white-space: nowrap; margin-top: 6px; }
+    /* KW bars */
+    .kw-bar-row { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+    .kw-bar-label { width: 70px; font-size: 13px; color: var(--text-secondary); flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .kw-bar-track { flex: 1; height: 16px; background: var(--surface-2); border-radius: 4px; overflow: hidden; border: 1px solid var(--border); }
+    .kw-bar-fill { height: 100%; border-radius: 4px; transition: width 0.8s cubic-bezier(0.16,1,0.3,1); background: linear-gradient(90deg, rgba(59,130,246,0.3), var(--accent)); position: relative; }
+    .kw-bar-fill::after { content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent); animation: shimmer 2s ease-in-out infinite; }
+    @keyframes shimmer { 0%{transform:translateX(-100%)} 100%{transform:translateX(100%)} }
+    .kw-bar-val { width: 36px; font-size: 13px; color: var(--accent-light); font-weight: 600; text-align: right; flex-shrink: 0; }
+    /* Table */
+    .data-table tbody tr { animation: fadeSlideUp 0.4s cubic-bezier(0.16,1,0.3,1) both; }
+    /* Stats header */
+    .stats-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 11px; color: var(--accent-light);
+      background: rgba(59,130,246,0.1);
+      border: 1px solid rgba(59,130,246,0.15);
+      padding: 3px 12px; border-radius: 20px;
+      font-weight: 500;
+    }
+    @media (max-width: 900px) { .summary-row { grid-template-columns: repeat(2,1fr); } }
+    @media (max-width: 600px) { .summary-row { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
-  <nav class="nav">
-    <span class="nav-brand">🛡️ 舆情系统 v2</span>
-    <a href="index.html">首页</a>
-    <a href="dashboard.html">监测大屏</a>
-    <a href="list.html">舆情列表</a>
-    <a href="stats.html" class="active">统计报表</a>
-    <a href="alerts.html">预警配置</a>
+<div class="bg-mesh"></div>
+<div class="bg-grid"></div>
+<div class="page-shell">
+
+  <!-- Top Navbar -->
+  <nav class="top-nav">
+    <div class="top-nav-brand">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+      </svg>
+      政务舆情监测平台 <span>· 建外街道</span>
+    </div>
+    <div class="top-nav-links">
+      <a href="index.html" class="top-nav-link">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
+        首页
+      </a>
+      <a href="dashboard.html" class="top-nav-link">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        监测大屏
+      </a>
+      <a href="list.html" class="top-nav-link">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        舆情列表
+      </a>
+      <a href="stats.html" class="top-nav-link active">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        统计报表
+      </a>
+      <a href="alert-center.html" class="top-nav-link">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+        预警中心
+      </a>
+    </div>
+    <div class="top-nav-right">
+
+      <div class="top-nav-badge"><span class="pulse-dot"></span>实时数据</div>
+      <button class="theme-toggle" id="theme-toggle" title="切换主题" onclick="toggleTheme()">
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+      </button>
+    </div>
   </nav>
-  <div class="page">
-    <h1>📊 数据统计报表</h1>
-    <div class="grid-4">
-      <div class="stat-card"><div class="v c-positive" id="s-total">--</div><div class="l">总舆情数</div></div>
-      <div class="stat-card"><div class="v c-positive" id="s-pos">--</div><div class="l">正面舆情</div></div>
-      <div class="stat-card"><div class="v c-neutral" id="s-neu">--</div><div class="l">中性舆情</div></div>
-      <div class="stat-card"><div class="v c-negative" id="s-neg">--</div><div class="l">负面舆情</div></div>
-    </div>
-    <div class="layout-2">
-      <div class="card">
-        <div class="card-title">📈 每日舆情趋势</div>
-        <div class="trend-chart" id="trend-chart"></div>
-      </div>
-      <div class="card">
-        <div class="card-title">🔑 热词排行</div>
-        <div id="kw-bars"></div>
+
+  <!-- Page Content -->
+  <div class="page-content">
+    <div class="page-hd">
+      <div class="page-hd-left">
+        <div class="page-hd-title">统计报表</div>
+        <div class="page-hd-sub">
+          <span class="stats-badge">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            近7日舆情数据汇总
+          </span>
+          &nbsp;·&nbsp;数据实时更新
+        </div>
       </div>
     </div>
-    <div class="card" style="margin-top:16px;">
-      <div class="card-title">📋 每日明细</div>
-      <table class="table">
-        <thead><tr><th>日期</th><th>总量</th><th>正面</th><th>负面</th><th>正面占比</th></tr></thead>
-        <tbody id="daily-table"></tbody>
-      </table>
+
+    <!-- Summary cards -->
+    <div class="summary-row" id="summary-row">
+      <div class="sum-item">
+        <div class="sum-n" id="s-total" style="color:var(--accent-light);">--</div>
+        <div class="sum-l">总舆情数</div>
+      </div>
+      <div class="sum-item">
+        <div class="sum-n" id="s-pos" style="color:var(--positive);">--</div>
+        <div class="sum-l">正面</div>
+      </div>
+      <div class="sum-item">
+        <div class="sum-n" id="s-neu" style="color:var(--warning);">--</div>
+        <div class="sum-l">中性</div>
+      </div>
+      <div class="sum-item">
+        <div class="sum-n" id="s-neg" style="color:var(--negative);">--</div>
+        <div class="sum-l">负面</div>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-bottom:20px;">
+      <!-- 每日趋势 -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            每日舆情趋势
+          </div>
+          <div class="sent-legend" style="margin:0;">
+            <div class="sent-legend-item" style="--c:var(--positive)">正面</div>
+            <div class="sent-legend-item" style="--c:var(--negative)">负面</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="trend-chart" id="trend-chart"></div>
+          <div class="sent-legend" style="margin-top:16px;justify-content:center;">
+            <div class="sent-legend-item" style="--c:var(--positive)">正面</div>
+            <div class="sent-legend-item" style="--c:var(--warning)">中性</div>
+            <div class="sent-legend-item" style="--c:var(--negative)">负面</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 热词排行 -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zM13 17h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+            热词排行
+          </div>
+          <span style="font-size:11px;color:var(--text-tertiary);">TOP 关键词</span>
+        </div>
+        <div class="card-body" id="kw-bars"></div>
+      </div>
+    </div>
+
+    <!-- 每日明细 -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/></svg>
+          每日明细
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>日期</th>
+              <th>总量</th>
+              <th>正面</th>
+              <th>中性</th>
+              <th>负面</th>
+              <th>正面占比</th>
+            </tr>
+          </thead>
+          <tbody id="daily-table"></tbody>
+        </table>
+      </div>
     </div>
   </div>
+
+</div>
 
 <script>
 async function loadStats() {
   try {
     const resp = await fetch('/api/stats/report');
     const json = await resp.json();
-    const d = json.data;
-    const sum = d.summary;
+    const d = json.data || {};
+    const sum = d.summary || {};
+    const trend = d.daily_trend || [];
 
-    document.getElementById('s-total').textContent = (sum.total || 0).toLocaleString();
-    document.getElementById('s-pos').textContent = (sum.positive || 0).toLocaleString();
-    document.getElementById('s-neu').textContent = (sum.neutral || 0).toLocaleString();
-    document.getElementById('s-neg').textContent = (sum.negative || 0).toLocaleString();
+    document.getElementById('s-total').textContent = (sum.total||0).toLocaleString();
+    document.getElementById('s-pos').textContent  = (sum.positive||0).toLocaleString();
+    document.getElementById('s-neu').textContent  = (sum.neutral||0).toLocaleString();
+    document.getElementById('s-neg').textContent  = (sum.negative||0).toLocaleString();
 
     // Trend chart
-    const trend = d.daily_trend || [];
-    const maxTotal = Math.max(...trend.map(t => t.total), 1);
+    const maxTotal = Math.max(...trend.map(t=>t.total),1);
     const chartEl = document.getElementById('trend-chart');
-    chartEl.innerHTML = trend.map(t => {
-      const posH = (t.positive / maxTotal * 100).toFixed(1);
-      const negH = (t.negative / maxTotal * 100).toFixed(1);
-      return `<div class="trend-col">
-        <div style="display:flex;align-items:flex-end;gap:2px;flex:1;">
-          <div class="trend-bar" style="background:#4ade8040;height:${posH}%;"></div>
-          <div class="trend-bar" style="background:#f8717140;height:${negH}%;"></div>
+    chartEl.innerHTML = trend.map((t, i) => {
+      const posH = ((t.positive/maxTotal)*100).toFixed(1);
+      const negH = ((t.negative/maxTotal)*100).toFixed(1);
+      return `<div class="trend-col" style="animation:fadeSlideUp 0.4s ${i*0.05}s cubic-bezier(0.16,1,0.3,1) both;">
+        <div class="trend-wrap">
+          <div class="trend-pos" style="height:${posH}%;background:var(--positive);opacity:0.8;"></div>
+          <div class="trend-neg" style="height:${negH}%;background:var(--negative);opacity:0.6;"></div>
         </div>
         <div class="trend-lbl">${t.date}</div>
       </div>`;
@@ -108,34 +238,66 @@ async function loadStats() {
     // Keyword bars
     const kwEl = document.getElementById('kw-bars');
     const kws = d.top_keywords || [];
-    const maxKw = Math.max(...kws.map(k => k.count), 1);
-    kwEl.innerHTML = kws.map(k => {
-      const pct = (k.count / maxKw * 100).toFixed(1);
-      return `<div class="bar-row">
-        <span class="bar-label">${k.word}</span>
-        <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:linear-gradient(90deg,#1e3a5f,#38bdf8);"></div></div>
-        <span class="bar-value">${k.count}</span>
-      </div>`;
-    }).join('');
+    if (kws.length > 0) {
+      const maxKw = Math.max(...kws.map(k=>k.count),1);
+      kwEl.innerHTML = kws.map((k, i) => {
+        const pct = ((k.count/maxKw)*100).toFixed(0);
+        return `<div class="kw-bar-row" style="animation:fadeSlideUp 0.4s ${i*0.05}s cubic-bezier(0.16,1,0.3,1) both;">
+          <span class="kw-bar-label">${k.word}</span>
+          <div class="kw-bar-track"><div class="kw-bar-fill" data-width="${pct}" style="width:0%"></div></div>
+          <span class="kw-bar-val">${k.count}</span>
+        </div>`;
+      }).join('');
+      // Animate bars
+      setTimeout(() => {
+        kwEl.querySelectorAll('.kw-bar-fill').forEach(b => {
+          b.style.width = b.dataset.width + '%';
+        });
+      }, 200);
+    } else {
+      kwEl.innerHTML = '<div style="color:var(--text-tertiary);font-size:13px;text-align:center;padding:20px;">暂无关键词数据</div>';
+    }
 
     // Daily table
     const tableEl = document.getElementById('daily-table');
-    tableEl.innerHTML = trend.map(t => {
-      const ratio = t.total > 0 ? ((t.positive / t.total) * 100).toFixed(1) + '%' : '-';
-      return `<tr>
-        <td>${t.date}</td>
-        <td class="num">${t.total}</td>
-        <td style="color:#4ade80;">${t.positive}</td>
-        <td style="color:#f87171;">${t.negative}</td>
-        <td>${ratio}</td>
+    tableEl.innerHTML = trend.map((t, i) => {
+      const ratio = t.total>0 ? ((t.positive/t.total)*100).toFixed(1)+'%' : '-';
+      return `<tr style="animation-delay:${i*0.03}s;">
+        <td style="font-weight:600;">${t.date}</td>
+        <td style="font-weight:600;color:var(--accent-light);">${t.total}</td>
+        <td style="color:var(--positive);">${t.positive}</td>
+        <td style="color:var(--warning);">${t.neutral||0}</td>
+        <td style="color:var(--negative);">${t.negative}</td>
+        <td>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <div style="flex:1;height:6px;background:var(--surface-2);border-radius:3px;overflow:hidden;">
+              <div style="height:100%;width:${ratio};background:var(--positive);border-radius:3px;transition:width 0.8s;"></div>
+            </div>
+            <span style="font-size:12px;color:var(--text-secondary);width:40px;text-align:right;">${ratio}</span>
+          </div>
+        </td>
       </tr>`;
     }).join('');
   } catch(e) {
-    document.querySelector('.page').innerHTML = '<div class="loading">加载失败: ' + e.message + '</div>';
+    const page = document.querySelector('.page-content');
+    if (page) page.innerHTML = `<div style="text-align:center;padding:60px;color:var(--negative);font-size:15px;">加载失败: ${e.message}</div>`;
   }
 }
 
 loadStats();
+
+function toggleTheme() {
+  const root = document.documentElement;
+  const current = root.getAttribute('data-theme');
+  const next = current === 'light' ? 'dark' : 'light';
+  root.setAttribute('data-theme', next);
+  localStorage.setItem('theme', next);
+}
+function applyTheme() {
+  const saved = localStorage.getItem('theme');
+  if (saved) document.documentElement.setAttribute('data-theme', saved);
+}
+applyTheme();
 </script>
 </body>
 </html>
